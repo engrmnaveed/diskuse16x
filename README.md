@@ -2,17 +2,138 @@
   <img src="Branding/Lockup.png" width="540" alt="DiskUse16x by 16X Brains">
 </p>
 
-# DiskUse16x
+<p align="center">
+  <b>Find what's filling your disk, and free up space safely.</b><br>
+  A native Mac app and a fast terminal explorer for macOS and Linux. Free, open source, and offline.
+</p>
 
-*Formerly Space 16X.* Find the file or folder using your disk space. DiskUse16x is a disk analyzer with a native macOS app and a Rust terminal explorer for macOS and Linux. Both rank by allocated size, scan read-only filesystem metadata, and work offline without an account. The only change DiskUse16x makes to your files is moving items you choose to the Trash, after you confirm.
+<p align="center">
+  <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
+  <a href="docs/guide/README.md"><b>User guide</b></a> &nbsp;·&nbsp;
+  <a href="docs/guide/README.md#watch-a-walkthrough">Videos</a> &nbsp;·&nbsp;
+  <a href="#basic-and-pro-both-free">Basic and Pro</a> &nbsp;·&nbsp;
+  <a href="docs/cli.md">CLI reference</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">What's new</a>
+</p>
 
-DiskUse16x is a project by Muhammad Naveed Akram, developed under the [16X Brains](https://16xbrains.com/) banner.
-
-**New here? Read the [user guide](docs/guide/README.md).** It takes you from install to your first cleanup in about two minutes, in the Mac app or the terminal, in plain words.
+<p align="center">
+  <a href="https://github.com/engrmnaveed/diskuse16x/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/engrmnaveed/diskuse16x?label=release"></a>
+  <img alt="Runs on macOS 14 or later and Linux" src="https://img.shields.io/badge/runs%20on-macOS%2014%2B%20%7C%20Linux-informational">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-green"></a>
+</p>
 
 ![DiskUse16x opens an interactive terminal explorer for drilling into folders and ranking files. The macOS app shows a treemap, donut chart, and Largest Files view.](Branding/DiskUse16x-Demo.gif)
 
-## Editions
+> [!TIP]
+> **New here?** The **[user guide](docs/guide/README.md)** takes you from install to your first cleanup in about two minutes, with pictures, in the Mac app or the terminal.
+
+## Install
+
+### Mac app
+
+For macOS 14 or later, on Apple silicon or Intel. Paste this into Terminal:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --app
+```
+
+It checks the download, puts **DiskUse16x** in the Applications folder in your home folder, and the app opens on its first launch without the **Open Anyway** step. Run the same command again to update.
+
+<details>
+<summary><b>Other ways:</b> Homebrew or the ZIP download</summary>
+
+&nbsp;
+
+With Homebrew, trust the project's tap once, then install the app:
+
+```sh
+brew tap engrmnaveed/tap && brew trust engrmnaveed/tap && brew install --cask engrmnaveed/tap/diskuse16x
+```
+
+Or download `diskuse16x-<version>-macos-universal.zip` from the [latest release](https://github.com/engrmnaveed/diskuse16x/releases/latest), expand it, and move **DiskUse16x.app** to Applications.
+
+With Homebrew or the ZIP, macOS asks you to [allow the first launch](docs/install.md#allow-the-first-launch) once: click **Done** in the warning, not **Move to Trash**, then **Open Anyway** in **System Settings → Privacy & Security**.
+
+</details>
+
+### Terminal (macOS and Linux)
+
+For macOS 14 or later, and Linux on x86-64 or ARM64. Paste this into Bash or Zsh. It needs no `sudo`:
+
+```sh
+diskuse16x_path=$(curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+```
+
+Then run `diskuse16x`, or its short name `du16x`, to explore the folder you're in.
+
+<details>
+<summary><b>Other ways:</b> Homebrew, Debian and Ubuntu, Fedora, Cargo, or wget</summary>
+
+&nbsp;
+
+**Homebrew** on macOS or Linux:
+
+```sh
+brew tap engrmnaveed/tap && brew trust engrmnaveed/tap && brew install engrmnaveed/tap/du16x
+```
+
+**Debian or Ubuntu**, x86-64:
+
+```sh
+curl -fLO https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x_amd64.deb && sudo apt install ./diskuse16x_amd64.deb
+```
+
+**Fedora or RHEL**, x86-64:
+
+```sh
+curl -fLO https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x.x86_64.rpm && sudo dnf install ./diskuse16x.x86_64.rpm
+```
+
+**Cargo**, from crates.io. It installs `diskuse16x` without the `du16x` short name:
+
+```sh
+cargo install diskuse16x
+```
+
+**wget** instead of curl:
+
+```sh
+diskuse16x_path=$(wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+```
+
+ARM64 packages, Fish, version pinning and checksums are in the [installation guide](docs/install.md#install-a-linux-package).
+
+</details>
+
+### Pro is free too
+
+- **Mac app:** turn on **Settings → Pro features**. It's the same app, so there's nothing else to install.
+- **Terminal:** add `--pro` after `sh -s --` in the install command. With Homebrew, install `du16x-pro`, and with Cargo, add `--features pro`.
+
+The [installation guide](docs/install.md) also covers updating, uninstalling, verifying downloads, and [Full Disk Access](docs/install.md#full-disk-access), which lets DiskUse16x see folders macOS protects.
+
+## Get started
+
+**In the Mac app:**
+
+1. Open **DiskUse16x** and click a disk, or drop a folder onto the window.
+2. The biggest items come first, as a list, a treemap, or a donut chart. Open folders to drill down, or switch to **Largest Files**.
+3. Select what you don't need and press ⌘⌫. After you confirm, it moves to the Trash. Space is freed when you empty the Trash.
+
+[Mac app quick start →](docs/guide/mac-quick-start.md)
+
+**In the terminal:**
+
+```sh
+du16x                # explore the folder you're in
+du16x ~/Downloads    # or any other folder
+```
+
+Use the arrow keys and Enter to open folders, `/` to filter, and `f` for the largest files. Press Space to mark items and `d` to move them to the Trash after you confirm. `?` lists every key.
+
+[Terminal quick start →](docs/guide/terminal-quick-start.md)
+
+## Basic and Pro, both free
 
 DiskUse16x comes in two free, open-source editions built from this repository. **Basic** shows what is using your space and moves what you choose to the Trash, and stays light enough for remote servers. **Pro** adds deeper analysis.
 
@@ -23,28 +144,19 @@ DiskUse16x comes in two free, open-source editions built from this repository. *
 | **Keep and compare** | Export and open scans in ncdu's format, `diskuse16x volumes` | Scan history, Compare, Build Footprint receipts, an HTML report |
 | **Mac only** | | A menu-bar free-space monitor with low-space alerts, several windows |
 
-- **Mac app:** turn on **Settings → Pro features**. It's the same app, so nothing to install, and Pro stays out of the way while the switch is off.
-- **CLI:** add `--pro` to the [install command](#build-and-install). Pro installs the same `diskuse16x` command over Basic, and installing without `--pro` switches back. `diskuse16x --version` ends with `(pro)`, and the [Pro CLI reference](docs/cli-pro.md) lists its commands.
+[DiskUse16x Pro in the user guide](docs/guide/pro.md) shows each Pro feature, and the [Pro CLI reference](docs/cli-pro.md) lists its commands.
 
-## Analyze a folder on macOS
+## Why DiskUse16x
 
-1. Choose a folder or local drive, or drop it into the DiskUse16x window. The start screen lists your volumes with their free space, and clicking one scans it.
-2. Browse the folder list, treemap, or donut chart. Drill down with the breadcrumb or switch to **Largest Files**. Click a column header to sort by name, size, or item count.
-3. Press Space to preview a selected item with Quick Look, reveal it in Finder, or copy its path. To free space, select items and press ⌘⌫. After you confirm, they move to the Trash and the results update in place. Space is freed when you empty the Trash. After you change files elsewhere, **Scan → Rescan Folder** (⌥⌘R) updates just the open folder.
-4. To keep a scan, choose **File → Export Scan…**. **File → Open Scan…** browses it later, read-only, along with scans saved by the CLI, ncdu, or gdu.
+- **Honest sizes.** It ranks by allocated size, the space files really take on disk, as Finder's Get Info does. Hard-linked files count once, and [How totals are counted](#how-totals-are-counted) covers clones, snapshots and cloud files.
+- **Safe by design.** Scans read names and sizes, never what's inside your files. The only change DiskUse16x makes is moving what you choose to the Trash, after you confirm. Pro's duplicate finder reads file contents only when you ask it to.
+- **Fast on big disks.** It reads metadata on up to 8 threads and shows the first levels while deeper folders are still scanning.
+- **At home on servers.** The terminal explorer is a single static executable on Linux. It writes plain text and JSON for scripts, and can scan a server over `ssh` for you to browse on your own computer.
+- **Private.** It works offline and needs no account.
 
-The Mac app uses allocated size for totals, rankings, and chart shares. Choose **View → Size → Apparent Size** to use file lengths instead. The **Items** column counts the files and folders inside each folder. To skip folders such as `node_modules` or caches, list patterns under **Settings → Exclude from scans**. **Settings → Pro features** turns on the [Pro edition](#editions)'s views, such as **Compare…** above the folder list, **Cleanup** and **Duplicates** in the sidebar, and the menu-bar free-space monitor. It is off by default. On a large scan, the first two levels are available while deeper folders are scanned. The progress strip shows the current path, and the list marks pending folders. A cancelled scan keeps the preview and labels its unfinished folders.
-
-The treemap shows the largest items with a positive size. Remaining bytes are grouped as **Other Items**. Switch back to **List** to inspect each item.
-
-## Explore from the terminal
-
-Run `diskuse16x` with no arguments to open the interactive explorer for your current folder.
+## Scripts and servers
 
 ```sh
-diskuse16x
-diskuse16x "$HOME/Downloads"
-diskuse16x scan "/Volumes/Work" --depth 2
 diskuse16x scan "$HOME/Downloads" --top 20
 diskuse16x scan --top 10 --json > report.json
 diskuse16x --exclude node_modules --exclude '*.log' ~/Projects
@@ -53,62 +165,14 @@ ssh -C server diskuse16x scan / --export - | diskuse16x --import -
 diskuse16x volumes
 ```
 
-Use the arrow keys and Enter to drill into a folder, `/` to filter, `f` for the largest files, `s` to sort by size, item count, or name, `a` for apparent sizes, `r` to rescan the open folder, and `?` for help. Press Space to mark items and `d` to move them to the Trash after you confirm. Space is freed when you empty the Trash. Pass `--read-only` to turn this off. The `scan` command provides plain text and JSON for scripts. Scans read metadata on up to 8 threads. Pass `--threads 1` on hard disks and network filesystems. `scan --export` saves a scan in ncdu's JSON format, and `--import` browses a saved scan read-only, including one from ncdu or gdu, so you can scan a server and browse it locally. `diskuse16x volumes` shows the size, free space and inode use of each disk.
-
-Exit code `0` means the scan completed, `2` means it returned partial results, and `1` means the scan could not start or complete. A partial JSON report carries its issues and totals on standard output. See the [CLI reference](docs/cli.md) and [example report](docs/example-report.json).
-
-## Build and install
-
-The candidate CLI targets are Apple silicon and Intel on macOS 14 or later, plus static Linux builds for x86-64 and ARM64. From a source checkout, install the CLI with Rustup and Cargo.
-
-```sh
-(cd cli && cargo install --locked --path . --root "$HOME/.local")
-"$HOME/.local/bin/diskuse16x" --help
-```
-
-Build and open the native app on macOS with Swift 6 or later.
-
-```sh
-open "$(scripts/package-macos.sh)"
-```
-
-Releases from 0.2.2 include the universal Mac app. From 1.0.0, the easiest way to install it is one command, which installs it into `~/Applications` and opens without the **Open Anyway** step:
-
-```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --app
-```
-
-Or install it with Homebrew. Homebrew 6 and later require you to trust the tap first.
-
-```sh
-brew tap engrmnaveed/tap && brew trust engrmnaveed/tap && brew install --cask engrmnaveed/tap/diskuse16x
-```
-
-The app is free and open source, and it is not notarized by Apple, so with Homebrew or the ZIP, macOS blocks the first launch. In the warning, click **Done**, not **Move to Trash**. Then open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway**. See [Allow the first launch](docs/install.md#allow-the-first-launch) for every step. The [installation guide](docs/install.md#install-the-mac-app) also covers the direct download, verification, and removal.
-
-Install a checksummed CLI build from GitHub without sudo. Paste either line in Bash or Zsh.
-
-```sh
-diskuse16x_path=$(curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
-```
-
-```sh
-diskuse16x_path=$(wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
-```
-
-Add `--pro` after `sh -s --` to install [DiskUse16x Pro](#editions), a free edition with more analysis, such as `diskuse16x diff`, `diskuse16x duplicates`, `scan --cleanup` and `diskuse16x explain`. The [Pro CLI reference](docs/cli-pro.md) documents them. It replaces Basic, and installing without `--pro` switches back.
-
-To uninstall and clean up this shell's PATH, run the same installer with `--uninstall`.
-
-```sh
-diskuse16x_path=$(curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --uninstall --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
-```
-
-From 1.0.0, the CLI also installs with Homebrew on macOS and Linux, as `du16x` or `du16x-pro` from the same tap, and Linux releases include `.deb` and `.rpm` packages. See [Install the CLI with Homebrew](docs/install.md#install-the-cli-with-homebrew) and [Install a Linux package](docs/install.md#install-a-linux-package).
-
-See the [installation guide](docs/install.md) for Wget removal, Fish commands, version pinning, Pro, and platform support.
+Exit code `0` means the scan completed, `2` means it returned partial results, and `1` means the scan could not start or complete. A partial JSON report carries its issues and totals on standard output. Pass `--threads 1` on hard disks and network filesystems, and `--read-only` to turn off Move to Trash. See the [CLI reference](docs/cli.md) and the [example report](docs/example-report.json). Flags, exit codes and the JSON schema [stay compatible within 1.x](docs/cli.md#stability-in-1x).
 
 ## How totals are counted
+
+<details>
+<summary>Allocated and apparent sizes, hard links, clones, cloud files, protected folders and partial scans</summary>
+
+&nbsp;
 
 - Allocated bytes come from filesystem metadata. A sparse file can have a large reported length and use very few disk blocks. Apparent sizes add up those reported lengths instead, under the same hard-link and cloud rules.
 - Item counts include every file and folder inside a folder, counting each hard-linked file once. Excluded paths are skipped without being read and aren't counted.
@@ -121,10 +185,29 @@ See the [installation guide](docs/install.md) for Wget removal, Fish commands, v
 - APFS clones can share blocks and snapshots can retain blocks. Scan totals can differ from volume usage and the amount of space reclaimed after deleting a file.
 - Scan results reflect metadata observed during the traversal. Activity in the scanned folders can change results between runs.
 
+</details>
+
+## Build from source
+
+Install the CLI with Rustup and Cargo from a source checkout. The toolchain file under `cli/` selects the compiler. Add `--features pro` for Pro.
+
+```sh
+(cd cli && cargo install --locked --path . --root "$HOME/.local")
+"$HOME/.local/bin/diskuse16x" --help
+```
+
+Build and open the Mac app with Swift 6 or later:
+
+```sh
+open "$(scripts/package-macos.sh)"
+```
+
 ## Contribute
 
-Start with the [contributor guide](CONTRIBUTING.md) for the package layout, tests, and benchmark. See the [changelog](CHANGELOG.md) for release scope.
+Start with the [contributor guide](CONTRIBUTING.md) for the package layout, tests, and benchmark. See the [changelog](CHANGELOG.md) for what each release changed.
 
-## License
+## About
+
+DiskUse16x, formerly Space 16X, is a project by Muhammad Naveed Akram, developed under the [16X Brains](https://16xbrains.com/) banner. Coming from Space 16X? See [Upgrading from Space 16X](docs/install.md#upgrading-from-space-16x).
 
 DiskUse16x is licensed under the [MIT License](LICENSE).
