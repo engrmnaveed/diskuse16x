@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Update serde_json to 1.0.157 and serde to 1.0.230. serde_json 1.0.154 has three advisories (RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659), and serde 1.0.229 was yanked. DiskUse16x wasn't exposed: the CLI parses JSON with serde_json only to read Pro's own scan-history index, into a fixed record type, and none of the affected paths are involved.
+
 ## 1.0.0
 
 DiskUse16x 1.0 is the first stable release, and the first under the new name. Space 16X users: updating moves you over and keeps your settings and saved scans. See [Upgrading from Space 16X](https://github.com/engrmnaveed/diskuse16x/blob/main/docs/install.md#upgrading-from-space-16x).
