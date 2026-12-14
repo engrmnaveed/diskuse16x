@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Signs a copy of a packaged universal DiskUse16x app with a Developer ID and the hardened
+# runtime, notarizes and staples it, and writes the versioned ZIP, its SHA-256 file and the
+# notary log to dist. Prints the ZIP's path; everything else goes to standard error.
 set -euo pipefail
 
 if [[ "$(uname -s)" != Darwin || "$#" != 1 ]]; then
@@ -54,13 +57,13 @@ if ! xcrun notarytool submit "$stage/submission.zip" "${notary_args[@]}" --wait 
     exit 1
 fi
 submission_id="$(plutil -extract id raw "$stage/submission.json")"
-xcrun notarytool log "$submission_id" "${notary_args[@]}" "$stage/notary-log.json"
+xcrun notarytool log "$submission_id" "${notary_args[@]}" "$stage/notary-log.json" >&2
 if [[ "$(plutil -extract status raw "$stage/submission.json")" != Accepted ]]; then
     cat "$stage/notary-log.json" >&2
     exit 1
 fi
-xcrun stapler staple "$signed_app"
-xcrun stapler validate "$signed_app"
+xcrun stapler staple "$signed_app" >&2
+xcrun stapler validate "$signed_app" >&2
 spctl --assess --type execute --verbose "$signed_app"
 
 ditto -c -k --keepParent "$signed_app" "$stage/$name"

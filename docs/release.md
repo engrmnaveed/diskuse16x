@@ -8,7 +8,7 @@ Check that [scripts/release-version](../scripts/release-version), [cli/Cargo.tom
 
 ## Build release artifacts in GitHub Actions
 
-Pushing a new `vX.Y.Z` tag that matches `scripts/release-version` runs **Publish release** (`publish-cli.yml`). The workflow tests the four Rust targets, runs the Swift tests, and builds the universal Mac app with `scripts/package-macos.sh --universal` and `scripts/archive-macos.sh`. It uses the `release` environment for publication. Once the environment's protection rules pass, the workflow attests build provenance and publishes these assets to the tagged GitHub release:
+Pushing a new `vX.Y.Z` tag that matches `scripts/release-version` runs **Publish release** (`publish-cli.yml`). The workflow tests the four Rust targets, runs the Swift tests, and builds the universal Mac app with `scripts/package-macos.sh --universal`, which `scripts/sign-macos-release` signs, notarizes and staples in the `release-signing` environment, as [Developer ID signing](#developer-id-signing) describes. It uses the `release` environment for publication. Once the environment's protection rules pass, the workflow attests build provenance and publishes these assets to the tagged GitHub release:
 
 - the checksummed CLI archives for both editions: `diskuse16x-<target>.tar.gz` (Basic) and `diskuse16x-pro-<target>.tar.gz` (Pro), built from the same tag for all four targets
 - `diskuse16x-X.Y.Z-macos-universal.zip` and its `.sha256` file
@@ -17,11 +17,11 @@ Pushing a new `vX.Y.Z` tag that matches `scripts/release-version` runs **Publish
 - `du16x.rb` and `du16x-pro.rb`, the CLI formulas rendered by `scripts/render-formula` from the archives' digests. `scripts/check-formula.sh` installs and tests both from local archives in the macOS arm64 and Linux x86-64 CI jobs.
 - `install.sh` and `install.sh.sha256`
 
-The published Mac app is ad hoc signed and not notarized. Developer ID signing is optional and runs in a separate workflow, described below.
+From 1.0.1, the published Mac app is signed with the project's Developer ID and notarized by Apple. Releases up to 1.0.0 were ad hoc signed.
 
 ### Homebrew tap
 
-The cask and the CLI formulas are published through the public tap repository `engrmnaveed/homebrew-tap`, so users run `brew install --cask engrmnaveed/tap/diskuse16x` for the app and `brew install engrmnaveed/tap/du16x` (or `du16x-pro`) for the CLI. The formulas' names keep `brew install diskuse16x` pointing at the cask alone. Homebrew's official cask repository doesn't accept apps that fail Gatekeeper checks. The templates are [packaging/homebrew/diskuse16x.rb.in](../packaging/homebrew/diskuse16x.rb.in) and [packaging/homebrew/du16x.rb.in](../packaging/homebrew/du16x.rb.in).
+The cask and the CLI formulas are published through the public tap repository `engrmnaveed/homebrew-tap`, so users run `brew install --cask engrmnaveed/tap/diskuse16x` for the app and `brew install engrmnaveed/tap/du16x` (or `du16x-pro`) for the CLI. The formulas' names keep `brew install diskuse16x` pointing at the cask alone. The templates are [packaging/homebrew/diskuse16x.rb.in](../packaging/homebrew/diskuse16x.rb.in) and [packaging/homebrew/du16x.rb.in](../packaging/homebrew/du16x.rb.in).
 
 - **One-time setup:** create `engrmnaveed/homebrew-tap` with a `Casks` folder. Generate an Ed25519 SSH key pair. Add the public key to the tap as a deploy key with write access. Store the private key as the `HOMEBREW_TAP_DEPLOY_KEY` secret in the `release` environment.
 - **Each release:** the publish job commits `Casks/diskuse16x.rb`, `Formula/du16x.rb` and `Formula/du16x-pro.rb` to the tap after creating the release. Releases before 1.0 published the cask as `space16x`, so the job also removes `Casks/space16x.rb` and keeps `cask_renames.json` mapping it to `diskuse16x`, which moves its users over on `brew upgrade`.
@@ -42,27 +42,47 @@ The last step of **Publish release** runs `cargo publish --locked` from `cli/` w
 These settings live on GitHub, not in the repository. Set them before the next tag:
 
 - **Environments → `release`:** add yourself, or the release owners, as required reviewers, and leave **Prevent self-review** off so you can approve runs you start. Under **Deployment branches and tags**, allow only tags matching `v*` and the branch `main`, which **Publish crate** runs from. Without reviewers, a tag push publishes immediately, and the environment's secrets (`HOMEBREW_TAP_DEPLOY_KEY`, `CARGO_REGISTRY_TOKEN`) are open to any workflow that names it.
+- **Environments → `release-signing`:** holds the [Developer ID secrets](#store-the-secrets). Allow only the branch `main` and tags matching `v*`, and add yourself as a required reviewer, so each signing run waits for your approval. Leave **Prevent self-review** off.
 - **Rules → Rulesets:** protect tags matching `v*` from creation, update, and deletion by anyone outside the release owners. Protect `main` with required pull requests and the CI status checks.
 - **Settings → General → Releases:** enable immutable releases, so published assets and their tags can't be replaced.
 - **Security → Private vulnerability reporting** Enable it to accept reports through GitHub. [Security policy](../SECURITY.md)
 - **Security → Dependabot:** enable alerts and security updates. [.github/dependabot.yml](../.github/dependabot.yml) schedules weekly version updates for Cargo and GitHub Actions.
 
-Push the reviewed source to the default branch. To sign the native Swift app, configure Developer ID and notarization credentials in the `release-signing` environment. Use the certificate's identity name from `security find-identity -v -p codesigning`.
+## Developer ID signing
+
+The **Mac app • universal** job of **Publish release** and the **Sign and notarize Mac app** job of **Release artifacts** run `scripts/sign-macos-release` in the `release-signing` environment. It imports the Developer ID certificate into a temporary keychain. Then `scripts/notarize-macos.sh` signs a copy of the app with the hardened runtime and a secure timestamp, sends it to Apple's notary service, staples the ticket and checks it with `spctl`. Last, the script unpacks the ZIP with `unzip`, as Homebrew does, and checks the signature, the ticket, Gatekeeper's verdict, the team and the hardened runtime. The run summary shows the designated requirement and the ZIP's digest, and the run's artifact keeps the notary log. Without the secrets the job fails, so no release goes out unsigned.
+
+A Developer ID certificate and an App Store Connect API key belong to the Apple Developer team, not to one app, so the ones another of the team's apps uses work here too.
+
+### Store the secrets
+
+1. **Certificate.** On the Mac that has the Developer ID Application certificate, open Keychain Access and select **My Certificates** in the login keychain. Right-click **Developer ID Application: … (TEAMID)**, choose **Export**, save it as a `.p12` file and set a password. `security find-identity -v -p codesigning` lists the identity when the Mac has its private key.
+2. **API key.** In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api), open **Users and Access → Integrations → App Store Connect API → Team Keys**. Generate a key with the **Developer** role and download its `AuthKey_KEYID.p8` file, which Apple offers only once. Note the **Issuer ID** above the list of keys.
+3. From the checkout, signed in to `gh` as a repository administrator, run:
+
+   ```sh
+   scripts/set-signing-secrets DeveloperID.p12 AuthKey_KEYID.p8
+   ```
+
+   It asks for the `.p12` password and the issuer ID, checks that the certificate is a Developer ID Application identity with its private key, and stores the six secrets below. It prints none of them.
+4. Keep the `.p12` file, its password and the `.p8` file in your password manager, and delete the copies on disk.
 
 | Environment secret | Value |
 | --- | --- |
-| `MACOS_CERTIFICATE_BASE64` | Base64-encoded Developer ID Application certificate and private key export in PKCS#12 format. |
-| `MACOS_CERTIFICATE_PASSWORD` | Password used to export that PKCS#12 file. |
-| `MACOS_SIGN_IDENTITY` | Full Developer ID Application identity. |
-| `APPLE_API_KEY_BASE64` | Base64-encoded App Store Connect team API key file used by `notarytool`. |
-| `APPLE_API_KEY_ID` | Key ID. |
-| `APPLE_API_ISSUER` | Issuer UUID. |
+| `MACOS_CERTIFICATE_BASE64` | The Developer ID Application certificate and its private key, exported as PKCS#12, in base64. |
+| `MACOS_CERTIFICATE_PASSWORD` | The password of that `.p12` file. |
+| `MACOS_SIGN_IDENTITY` | The identity's full name, `Developer ID Application: Name (TEAMID)`. |
+| `APPLE_API_KEY_BASE64` | The App Store Connect API key file, `AuthKey_KEYID.p8`, in base64. |
+| `APPLE_API_KEY_ID` | The key ID. |
+| `APPLE_API_ISSUER` | The issuer ID. |
 
-Tag the reviewed commit with the version prefixed by `v`. Run **Release artifacts** from that tag. The workflow runs the macOS and Linux checks and uploads the eight tested CLI archives, Basic and Pro for each target, with their checksums and the installer script. Enable **Also sign and notarize the native Swift Mac app** to get a Developer ID-signed ZIP with a stapled notarization ticket.
+### Dry run
 
-Review the Apple notary log and verify the checksums. Test the archived app on a fresh Mac and the CLI archives on their matching architectures. Publish the approved artifacts and release notes to the versioned GitHub Release. Upload each archive and matching `.sha256` file as a separate asset, keeping the exact generated filenames. The installer locates them through the release's stable asset names.
+Run **Actions → Release artifacts** from `main` with **Also sign and notarize the native Swift Mac app** ticked. It runs CI, then waits for the environment's reviewer before it signs. The `diskuse16x-macos-universal` artifact holds the signed ZIP, its checksum and the notary log. A run from `main` uses the current version number and publishes nothing. Run it after changing the secrets or the signing scripts, before the next tag.
 
-The workflow produces review artifacts. The owner publishes them after review. The [contribution issue drafts](contribution-issues.md) are ready for the repository issue tracker.
+### Renewal
+
+A Developer ID Application certificate is valid for five years. Before it expires, create a new one in the Apple Developer account and store it with `scripts/set-signing-secrets`. Apps signed earlier keep opening, because their signatures carry a secure timestamp. The new certificate has the same team, so the designated requirement stays the same and users keep their Full Disk Access setting. API keys don't expire. If one is revoked, generate another and run the script again.
 
 ## Sign and notarize on a Mac
 
