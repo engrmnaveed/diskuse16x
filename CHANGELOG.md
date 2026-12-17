@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sign the Mac app with the project's Developer ID and have Apple notarize it. It opens like any app you download, without the **Open Anyway** step, whether you install it with Homebrew, the ZIP or `install.sh --app`, and from now on updates keep its Full Disk Access setting. After updating from 1.0.0, turn DiskUse16x off and on again in Full Disk Access once, because macOS sees the new signature. The Homebrew cask drops its first-launch caveats.
 - Update serde_json to 1.0.157 and serde to 1.0.230. serde_json 1.0.154 has three advisories (RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659), and serde 1.0.229 was yanked. DiskUse16x wasn't exposed: the CLI parses JSON with serde_json only to read Pro's own scan-history index, into a fixed record type, and none of the affected paths are involved.
 
 ## 1.0.0

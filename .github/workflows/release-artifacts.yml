@@ -19,12 +19,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify release tag
+      - name: Verify the release tag or main
         run: |
-          if [[ "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" != "v$(cat scripts/release-version)" ]]; then
-            echo "Run this workflow on the version tag matching scripts/release-version." >&2
-            exit 1
+          version="$(cat scripts/release-version)"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" == "v$version" ]]; then
+            exit 0
           fi
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            echo "::notice::A dry run from main. The artifacts carry version $version but aren't a release."
+            exit 0
+          fi
+          echo "Run this workflow on main or on the version tag matching scripts/release-version." >&2
+          exit 1
 
   test:
     needs: verify
@@ -37,6 +43,7 @@ jobs:
     if: inputs.sign_macos
     name: Sign and notarize Mac app
     runs-on: macos-15
+    # Only main and v* tags may use it, and its required reviewer approves the job.
     environment: release-signing
     timeout-minutes: 45
     steps:
@@ -53,40 +60,7 @@ jobs:
           APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: |
-          : "${MACOS_CERTIFICATE_BASE64:?Missing Developer ID PKCS12 certificate.}"
-          : "${MACOS_CERTIFICATE_PASSWORD:?Missing certificate password.}"
-          : "${MACOS_SIGN_IDENTITY:?Missing Developer ID Application identity.}"
-          : "${APPLE_API_KEY_BASE64:?Missing notary API key.}"
-          : "${APPLE_API_KEY_ID:?Missing notary API key ID.}"
-          : "${APPLE_API_ISSUER:?Missing notary API issuer ID.}"
-
-          umask 077
-          signing_dir="$(mktemp -d "$RUNNER_TEMP/diskuse16x-signing.XXXXXX")"
-          keychain="$signing_dir/release.keychain-db"
-          cleanup() {
-            security delete-keychain "$keychain" 2>/dev/null || true
-            rm -rf "$signing_dir"
-          }
-          trap cleanup EXIT
-
-          certificate="$signing_dir/developer-id.p12"
-          export APPLE_API_KEY_PATH="$signing_dir/AuthKey_$APPLE_API_KEY_ID.p8"
-          printf '%s' "$MACOS_CERTIFICATE_BASE64" | base64 --decode > "$certificate"
-          printf '%s' "$APPLE_API_KEY_BASE64" | base64 --decode > "$APPLE_API_KEY_PATH"
-          unset MACOS_CERTIFICATE_BASE64 APPLE_API_KEY_BASE64
-
-          keychain_password="$(openssl rand -hex 32)"
-          security create-keychain -p "$keychain_password" "$keychain"
-          security set-keychain-settings -lut 3600 "$keychain"
-          security unlock-keychain -p "$keychain_password" "$keychain"
-          security import "$certificate" -P "$MACOS_CERTIFICATE_PASSWORD" \
-            -T /usr/bin/codesign -t cert -f pkcs12 -k "$keychain"
-          unset MACOS_CERTIFICATE_PASSWORD
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain"
-          security list-keychains -d user -s "$keychain"
-          scripts/notarize-macos.sh "dist/DiskUse16x.app"
-          (cd dist && shasum -a 256 -c diskuse16x-*.zip.sha256)
+        run: scripts/sign-macos-release dist/DiskUse16x.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: diskuse16x-macos-universal
