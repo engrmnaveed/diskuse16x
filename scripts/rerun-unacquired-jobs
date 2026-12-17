@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Reruns the jobs of a failed workflow run that GitHub never started because no hosted
+# runner took them. When macOS runners are short, GitHub cancels such a job after about 15
+# minutes with the annotation "The job was not acquired by Runner of type hosted even after
+# multiple attempts". Nothing of ours ran, so a rerun is safe. A job that ran and failed
+# leaves the run alone, and so does a third attempt.
+#
+#   scripts/rerun-unacquired-jobs RUN_ID ATTEMPT [--dry-run]
+#
+# The Retry unacquired jobs workflow runs it when a run fails. Needs GH_TOKEN and GH_REPO,
+# with actions: write and checks: read.
+set -euo pipefail
+
+if [[ "$#" -lt 2 || "$#" -gt 3 || ( "$#" == 3 && "$3" != --dry-run ) ]]; then
+    echo "Usage: $0 RUN_ID ATTEMPT [--dry-run]" >&2
+    exit 2
+fi
+run="$1"
+attempt="$2"
+dry_run="${3:-}"
+: "${GH_REPO:?Set GH_REPO to OWNER/REPO.}"
+marker='was not acquired by Runner'
+
+jobs="$(gh api "repos/$GH_REPO/actions/runs/$run/attempts/$attempt/jobs" --paginate \
+    --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != null)
+        | [.id, .conclusion, (if (.runner_name // "") == "" then "-" else "ran" end), (.steps | length), .name] | @tsv')"
+unacquired=()
+others=()
+while IFS=$'\t' read -r id conclusion runner steps name; do
+    [[ -n "$id" ]] || continue
+    # read merges empty tab-separated fields, so a job without a runner shows "-".
+    annotations=""
+    if [[ "$conclusion" == cancelled && "$runner" == - && "$steps" == 0 ]]; then
+        annotations="$(gh api "repos/$GH_REPO/check-runs/$id/annotations" --jq '.[].message')"
+    fi
+    if grep -qF "$marker" <<< "$annotations"; then
+        unacquired+=("$name")
+    else
+        others+=("$name ($conclusion)")
+    fi
+done <<< "$jobs"
+
+if [[ "${#unacquired[@]}" == 0 ]]; then
+    echo "No job lacked a runner. Nothing to retry."
+    exit 0
+fi
+printf 'No runner took: %s\n' "${unacquired[@]}"
+if [[ "${#others[@]}" -gt 0 ]]; then
+    printf 'Not retrying, because this job ran and did not pass: %s\n' "${others[@]}"
+    exit 0
+fi
+if [[ "$attempt" -ge 3 ]]; then
+    echo "::warning::Still no runner after $attempt attempts. Rerun the failed jobs by hand later."
+    exit 0
+fi
+if [[ "$dry_run" == --dry-run ]]; then
+    echo "Would rerun the failed jobs of run $run."
+    exit 0
+fi
+gh run rerun "$run" --failed
+echo "Reran the failed jobs of run $run."

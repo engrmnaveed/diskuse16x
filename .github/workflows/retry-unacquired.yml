@@ -1,0 +1,38 @@
+name: Retry unacquired jobs
+
+# When GitHub has no hosted macOS runner free, it cancels a waiting job after about 15
+# minutes ("The job was not acquired by Runner of type hosted even after multiple
+# attempts"), which fails the run although nothing of ours ran. This reruns those jobs, and
+# stops at a run's third attempt. Runs with a job that ran and failed, and runs someone
+# cancelled, stay as they are (scripts/rerun-unacquired-jobs).
+on:
+  workflow_run:
+    workflows: [CI, Publish release, Finish release, Release artifacts]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # The script comes from the default branch, never from the run being retried.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Rerun the jobs no runner took
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: scripts/rerun-unacquired-jobs "$RUN_ID" "$ATTEMPT"
