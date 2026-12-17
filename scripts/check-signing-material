@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Fails when signing material is in the repository: a certificate, private key, provisioning
+# profile or keychain file, the local signing settings, or the Team ID from
+# signing.local.env in a file or a commit message. It names the place, never the value.
+# Run it before every pull request (AGENTS.md). Without signing.local.env, as in CI, it
+# checks everything but the Team ID.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+found=0
+report() {
+    printf '%s\n' "$*"
+    found=1
+}
+
+# Tracked files, and new files git would add.
+files() { git ls-files -z --cached --others --exclude-standard; }
+
+while IFS= read -r -d '' file; do
+    case "$file" in
+        signing.local.env | */signing.local.env)
+            report "Local signing settings in the repository: $file" ;;
+        *.p12 | *.pfx | *.p8 | *.cer | *.der | *.crt | *.pem | *.key | *.provisionprofile | \
+            *.mobileprovision | *.keychain | *.keychain-db | *.certSigningRequest)
+            report "Signing material in the repository: $file" ;;
+    esac
+done < <(files)
+
+if [[ -e signing.local.env ]] && ! git check-ignore -q signing.local.env; then
+    report "git doesn't ignore signing.local.env. Restore its line in .gitignore."
+fi
+
+team=""
+if [[ -f signing.local.env ]]; then
+    team="$(sed -n 's/^DISKUSE16X_TEAM_ID=//p' signing.local.env | head -n 1 | tr -d " \"'\r")"
+fi
+if [[ -n "$team" ]]; then
+    while IFS= read -r place; do
+        report "The Team ID is in $place"
+    done < <(files | xargs -0 grep -n -I -F -- "$team" 2> /dev/null | cut -d: -f1,2)
+    while IFS= read -r commit; do
+        report "The Team ID is in the message of commit $commit"
+    done < <(git log --all --format=%h --fixed-strings --grep="$team")
+else
+    echo "No Team ID in signing.local.env here, so only file kinds were checked."
+fi
+
+if [[ "$found" != 0 ]]; then
+    exit 1
+fi
+echo "No signing material found in the repository."

@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Answers yes or no about a signed DiskUse16x app: the bundle and version, the commit it was
+# built from, both architectures, the signature, a Developer ID Application identity, the
+# hardened runtime, a secure timestamp, no get-task-allow, and the stapled notarization
+# ticket. It prints only its questions and answers, never an identity, a team or a tool's
+# output, so its lines can go into a public log or a chat. Exits 1 when an answer is no.
+#
+#   scripts/check-mac-app [--no-ticket] APP [COMMIT]
+#
+# scripts/sign-mac-release runs it on the owner's Mac, before notarization with
+# --no-ticket and again on the packed ZIP. Finish release runs it in GitHub Actions on the
+# ZIP the owner uploaded. COMMIT is the commit the app must be built from. With
+# DISKUSE16X_TEAM_ID set, as sign-mac-release sets it from signing.local.env, it also
+# checks the signing team.
+set -uo pipefail
+
+ticket=true
+if [[ "${1:-}" == --no-ticket ]]; then
+    ticket=false
+    shift
+fi
+if [[ "$(uname -s)" != Darwin || "$#" -lt 1 || "$#" -gt 2 ]]; then
+    echo "Usage on macOS: $0 [--no-ticket] APP [COMMIT]" >&2
+    exit 2
+fi
+app="$1"
+commit="${2:-}"
+[[ -d "$app" ]] || { echo "No app at $app." >&2; exit 2; }
+app="$(cd "$app" && pwd)"
+version="$(cat "$(dirname "$0")/release-version")"
+plist="$app/Contents/Info.plist"
+details="$(codesign -dvv "$app" 2>&1)"
+entitlements="$(codesign -d --entitlements - --xml "$app" 2>/dev/null)"
+
+failed=0
+answer() {
+    local question="$1"
+    shift
+    if "$@" > /dev/null 2>&1; then
+        printf '%s: yes\n' "$question"
+    else
+        printf '%s: no\n' "$question"
+        failed=1
+    fi
+}
+
+is_this_version() {
+    [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == com.16xbrains.diskuse16x &&
+        "$(plutil -extract CFBundleShortVersionString raw "$plist")" == "$version" ]]
+}
+built_from_commit() { [[ "$(plutil -extract DiskUse16xSourceCommit raw "$plist")" == "$commit" ]]; }
+universal() {
+    xcrun lipo "$app/Contents/MacOS/DiskUse16x" -verify_arch arm64 &&
+        xcrun lipo "$app/Contents/MacOS/DiskUse16x" -verify_arch x86_64
+}
+developer_id() { grep -q '^Authority=Developer ID Application: ' <<< "$details"; }
+expected_team() { grep -qx "TeamIdentifier=$DISKUSE16X_TEAM_ID" <<< "$details"; }
+hardened_runtime() { grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' <<< "$details"; }
+secure_timestamp() { grep -q '^Timestamp=' <<< "$details"; }
+no_get_task_allow() { ! grep -q 'com.apple.security.get-task-allow' <<< "$entitlements"; }
+
+answer "DiskUse16x $version" is_this_version
+if [[ -n "$commit" ]]; then
+    answer "Built from the expected commit" built_from_commit
+fi
+answer "Universal for Apple silicon and Intel" universal
+answer "Signature verifies" codesign --verify --deep --strict "$app"
+answer "Signed by a Developer ID Application identity" developer_id
+if [[ -n "${DISKUSE16X_TEAM_ID:-}" ]]; then
+    answer "Signed by the team in signing.local.env" expected_team
+fi
+answer "Hardened runtime on" hardened_runtime
+answer "Secure timestamp present" secure_timestamp
+answer "No get-task-allow entitlement" no_get_task_allow
+if "$ticket"; then
+    answer "Notarization ticket stapled" xcrun stapler validate "$app"
+fi
+exit "$failed"
