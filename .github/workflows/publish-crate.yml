@@ -2,7 +2,7 @@ name: Publish crate
 
 # Publishes the diskuse16x crate for a release that is already tagged, for example
 # when the release ran before CARGO_REGISTRY_TOKEN was set or crates.io refused it.
-# Publish release does the same as its last step, through scripts/publish-crate.
+# Finish release does the same as its last step, through scripts/publish-crate.
 on:
   workflow_dispatch:
     inputs:
