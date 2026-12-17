@@ -31,41 +31,24 @@ jobs:
     needs: version
     name: Mac app • universal
     runs-on: macos-15
-    # Holds the Developer ID certificate and the notary API key (docs/release.md). Only
-    # main and v* tags may use it, and its required reviewer approves the job.
-    environment: release-signing
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Test the Swift scanner
         run: swift test
-      - name: Build the universal app
-        run: scripts/package-macos.sh --universal
-      - name: Sign, notarize, and archive
-        env:
-          MACOS_CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: scripts/sign-macos-release dist/DiskUse16x.app
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: diskuse16x-macos-app
-          path: |
-            dist/diskuse16x-*-macos-universal.zip
-            dist/diskuse16x-*-macos-universal.zip.sha256
-            dist/macos-notary-log.json
-          if-no-files-found: error
+      # The released app is built and signed on the owner's Mac (scripts/sign-mac-release).
+      # This checks that the tag builds and packs, unsigned.
+      - name: Build and archive the universal app, unsigned
+        run: |
+          app="$(scripts/package-macos.sh --universal)"
+          archive="$(scripts/archive-macos.sh "$app")"
+          (cd dist && shasum -a 256 -c "$(basename "$archive").sha256")
 
-  publish:
+  draft:
     needs: [test, macos-app]
     runs-on: ubuntu-24.04
-    # Configure required reviewers on this environment so a tag push alone cannot publish.
-    environment: release
     permissions:
       actions: read
       attestations: write
@@ -107,12 +90,6 @@ jobs:
           (cd "$release" && sha256sum install.sh > install.sh.sha256)
 
           version="$(cat scripts/release-version)"
-          app="diskuse16x-$version-macos-universal.zip"
-          gh run download "$GITHUB_RUN_ID" --repo "$GH_REPO" --name diskuse16x-macos-app --dir "$downloads/macos-app"
-          (cd "$downloads/macos-app" && sha256sum -c "$app.sha256")
-          cp "$downloads/macos-app/$app" "$downloads/macos-app/$app.sha256" "$release/"
-          read -r app_digest _ < "$release/$app.sha256"
-          scripts/render-cask "$version" "$app_digest" > "$release/diskuse16x.rb"
           # The CLI formulas, from the archives' digests.
           scripts/render-formula "$version" "$release" > "$release/du16x.rb"
           scripts/render-formula --pro "$version" "$release" > "$release/du16x-pro.rb"
@@ -124,65 +101,22 @@ jobs:
             ${{ env.RELEASE_DIR }}/diskuse16x-*.tar.gz
             ${{ env.RELEASE_DIR }}/diskuse16x*.deb
             ${{ env.RELEASE_DIR }}/diskuse16x*.rpm
-            ${{ env.RELEASE_DIR }}/diskuse16x-*-macos-universal.zip
             ${{ env.RELEASE_DIR }}/install.sh
-      - name: Publish the verified release assets
+      - name: Make the draft release
         shell: bash
         run: |
           # The version's CHANGELOG.md section, then the text every release carries.
           scripts/release-notes "$(cat scripts/release-version)" > "$RUNNER_TEMP/release-notes.md"
           cd "$RELEASE_DIR"
-          gh release create "$GITHUB_REF_NAME" --verify-tag \
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
             --title "DiskUse16x $GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/release-notes.md" \
             diskuse16x-*.tar.gz diskuse16x-*.tar.gz.sha256 \
             diskuse16x*.deb diskuse16x*.deb.sha256 diskuse16x*.rpm diskuse16x*.rpm.sha256 \
-            diskuse16x-*-macos-universal.zip diskuse16x-*-macos-universal.zip.sha256 \
-            diskuse16x.rb du16x.rb du16x-pro.rb install.sh install.sh.sha256
-      - name: Update the Homebrew tap
-        shell: bash
-        env:
-          # A write deploy key for the tap repository only. Without it, publish the cask and formulas by hand.
-          HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
-          TAP_REPO: engrmnaveed/homebrew-tap
-        run: |
-          if [[ -z "$HOMEBREW_TAP_DEPLOY_KEY" ]]; then
-            echo "::notice::HOMEBREW_TAP_DEPLOY_KEY is not set. Commit diskuse16x.rb from the release to $TAP_REPO/Casks, delete Casks/space16x.rb, map space16x to diskuse16x in cask_renames.json, and du16x.rb and du16x-pro.rb to $TAP_REPO/Formula, by hand."
-            exit 0
-          fi
-          umask 077
-          ssh_dir="$(mktemp -d "$RUNNER_TEMP/diskuse16x-tap-ssh.XXXXXX")"
-          trap 'rm -rf "$ssh_dir"' EXIT
-          printf '%s\n' "$HOMEBREW_TAP_DEPLOY_KEY" > "$ssh_dir/key"
-          unset HOMEBREW_TAP_DEPLOY_KEY
-          # GitHub's published Ed25519 host key.
-          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$ssh_dir/known_hosts"
-          export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
-
-          tap="$ssh_dir/tap"
-          git clone --depth 1 "git@github.com:$TAP_REPO.git" "$tap"
-          mkdir -p "$tap/Casks" "$tap/Formula"
-          cp "$RELEASE_DIR/diskuse16x.rb" "$tap/Casks/diskuse16x.rb"
-          cp "$RELEASE_DIR/du16x.rb" "$RELEASE_DIR/du16x-pro.rb" "$tap/Formula/"
-          cd "$tap"
-          # Releases before 1.0 published the cask as space16x. The rename map moves its
-          # users to diskuse16x on their next brew upgrade.
-          if [[ -e Casks/space16x.rb ]]; then git rm -q Casks/space16x.rb; fi
-          if [[ ! -e cask_renames.json ]]; then
-            printf '{\n  "space16x": "diskuse16x"\n}\n' > cask_renames.json
-          fi
-          git add Casks/diskuse16x.rb Formula/du16x.rb Formula/du16x-pro.rb cask_renames.json
-          if git diff --cached --quiet; then
-            echo "The tap already has this cask and these formulas."
-            exit 0
-          fi
-          git -c user.name='github-actions[bot]' \
-            -c user.email='41898283+github-actions[bot]@users.noreply.github.com' \
-            commit -m "diskuse16x ${GITHUB_REF_NAME#v}"
-          git push origin HEAD
-      - name: Publish the crate to crates.io
-        shell: bash
-        env:
-          # A crates.io API token scoped to the diskuse16x crate. Without it, the step skips.
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: scripts/publish-crate "${GITHUB_REF_NAME#v}"
+            du16x.rb du16x-pro.rb install.sh install.sh.sha256
+          {
+            echo "### Draft $GITHUB_REF_NAME is ready"
+            echo
+            echo "1. On the Mac that signs releases, the owner runs \`scripts/sign-mac-release --upload\` from the tag."
+            echo "2. Then **Actions → Finish release**, run on \`$GITHUB_REF_NAME\`, checks the Mac app and publishes the release, the cask, the formulas and the crate."
+          } >> "$GITHUB_STEP_SUMMARY"

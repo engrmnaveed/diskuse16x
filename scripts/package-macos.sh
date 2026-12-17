@@ -52,6 +52,10 @@ plist="$app/Contents/Info.plist"
 cp scripts/macos/Info.plist "$plist"
 plutil -insert CFBundleShortVersionString -string "$version" "$plist"
 plutil -insert CFBundleVersion -string "$version" "$plist"
+# The commit the app is built from, which Finish release compares with the release tag.
+if commit="$(git rev-parse HEAD 2>/dev/null)"; then
+    plutil -insert DiskUse16xSourceCommit -string "$commit" "$plist"
+fi
 plutil -lint "$plist" >/dev/null
 cp "$icon" "$app/Contents/Resources/AppIcon.icns"
 if [[ -f LICENSE ]]; then
