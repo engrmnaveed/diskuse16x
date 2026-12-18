@@ -45,7 +45,7 @@ The [Promo video workflow](../.github/workflows/promo.yml) renders changes to th
 1. Watch the Short at phone size and check the command, chart labels, call to action, and soundtrack.
 2. In **YouTube Studio → Customization → Profile → Links**, add **DiskUse16x on GitHub** pointing to `https://github.com/engrmnaveed/diskuse16x`. The channel profile link is clickable. The same URL in a Shorts description or comment appears as text. [YouTube link rules](https://support.google.com/youtube/answer/13748639) · [Set up profile links](https://support.google.com/youtubecreatorstudio/answer/2657964)
 3. Upload `diskuse16x-short.mp4` in YouTube Studio. [YouTube upload guide](https://support.google.com/youtube/answer/12779649)
-4. Copy the regenerated GIF to `Branding/DiskUse16x-Demo.gif`. Once the Short is live, wrap the README’s Markdown image in a link to the Short. [GitHub Markdown images and links](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#images)
+4. Copy the regenerated GIF to `Branding/DiskUse16x-Demo.gif`. The README's image links to the [current Short](https://youtube.com/shorts/7Tzc8HPRC5E), live since 2026-12-18. After uploading a new one, point that link to it. [GitHub Markdown images and links](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#images)
 
 **Suggested title**  What’s eating your disk space? | DiskUse16x
 
@@ -75,7 +75,7 @@ It builds both CLI editions into `cli/target/guide-basic` and `cli/target/guide-
 
 The pieces live in [`scripts/guide/`](../scripts/guide/): `fixture.py` makes the folder, `terminal.py` and `storyboard.py` capture the explorer and lay out every screenshot, GIF and video scene, `GuideCapture.swift` drives the app's views, and `GuideRender.swift` draws the windows, captions and terminal screens. When the UI changes, rerun the script and commit the new images. Change what a scene shows in `storyboard.py`. The script stops with a clear message when an expected screen doesn't appear or a YouTube chapter would last less than 10 seconds. These files are outside the promo workflow's paths, so changing them doesn't render a new Short.
 
-The walkthroughs are on YouTube: the [Mac app walkthrough](https://youtu.be/34wE80c-4d0) and the [terminal walkthrough](https://youtu.be/5aBSDL4HIuo). To publish a new version, upload its MP4 in YouTube Studio with the title, description and chapters from its text file, and its thumbnail. Then point its links in `docs/guide/README.md` and the matching quick start to the new video.
+The walkthroughs are on YouTube: the [Mac app walkthrough](https://youtu.be/34wE80c-4d0) and the [terminal walkthrough](https://youtu.be/5aBSDL4HIuo). They were recorded under the earlier name, Space 16X, and the owner decided on 2026-12-18 to keep them. To publish a new version, upload its MP4 in YouTube Studio with the title, description and chapters from its text file, and its thumbnail. Then point its links in `docs/guide/README.md` and the matching quick start to the new video.
 
 Don't render the walkthroughs again for every release. Run the script with `--no-videos` to refresh the screenshots and GIFs, and make new walkthroughs only when the owner asks, or when a change makes the published ones wrong.
 

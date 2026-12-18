@@ -25,7 +25,7 @@
 > [!TIP]
 > **New here?** The **[user guide](docs/guide/README.md)** takes you from install to your first cleanup in about two minutes, with pictures, in the Mac app or the terminal.
 
-![DiskUse16x opens an interactive terminal explorer for drilling into folders and ranking files. The macOS app shows a treemap, donut chart, and Largest Files view.](Branding/DiskUse16x-Demo.gif)
+[![DiskUse16x opens an interactive terminal explorer for drilling into folders and ranking files. The macOS app shows a treemap, donut chart, and Largest Files view.](Branding/DiskUse16x-Demo.gif)](https://youtube.com/shorts/7Tzc8HPRC5E)
 
 ## Install
 
