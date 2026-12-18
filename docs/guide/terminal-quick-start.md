@@ -4,7 +4,7 @@ Explore your disk from the keyboard, on a Mac or on Linux, in about two minutes.
 
 The **terminal** is the window where you type commands: the Terminal app on a Mac, or the shell on a Linux computer or server. You type a command and press Return.
 
-Prefer to watch? The **terminal walkthrough** video [is on YouTube](https://youtu.be/5aBSDL4HIuo).
+Prefer to watch? [The night the disk filled up](https://youtu.be/NjuPl1lkYL4) (10:50) tells the whole story with narration. The shorter **terminal walkthrough** (2:30) [is on YouTube](https://youtu.be/5aBSDL4HIuo) too, recorded under the earlier name, Space 16X.
 
 ## 1. Install
 
