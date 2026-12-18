@@ -1,0 +1,49 @@
+TITLE
+The night the disk filled up: find what's using your disk from the terminal (du16x)
+
+DESCRIPTION
+It's 2:14 in the morning, the shop's checkout is failing, and the server's disk is full. But full of what?
+
+This is the story of that night, and a complete walkthrough of DiskUse16x, a free and open source command-line tool for macOS and Linux. You scan once, see the biggest folders first, walk into them with the arrow keys, and move what you don't need to the Trash, with a way back.
+
+Install it:
+curl -fsSL https://16xlabs.com/du16x | sh
+
+Source code and the full guide:
+https://github.com/engrmnaveed/diskuse16x
+
+OTHER WAYS TO INSTALL
+Homebrew, on macOS or Linux:
+brew tap engrmnaveed/tap && brew trust engrmnaveed/tap && brew install engrmnaveed/tap/du16x
+
+Debian or Ubuntu package (.deb):
+Intel or AMD: https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x_amd64.deb
+ARM: https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x_arm64.deb
+
+Fedora, RHEL or openSUSE package (.rpm):
+Intel or AMD: https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x.x86_64.rpm
+ARM: https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x.aarch64.rpm
+
+Cargo:
+cargo install diskuse16x
+
+Pro packages, checksums and step-by-step help:
+https://github.com/engrmnaveed/diskuse16x/blob/main/docs/install.md
+
+CHAPTERS
+{chapters}
+
+ABOUT THIS VIDEO
+The shop, its server and the laptop in the story are made up, and so are the alert, the error line and the server's df output. The DiskUse16x screens are recordings of version 1.0.1 running on folders made for this video. The narration is a synthetic voice, made on a Mac with the open phonon:31m-en model.
+
+#cli #linux #macos #terminal #diskspace #sysadmin #devops #opensource
+
+TAGS
+disk usage, disk space, du alternative, ncdu alternative, no space left on device, disk full linux, disk full mac, terminal, command line, cli tool, linux, macos, ssh, sysadmin, devops, rust cli, open source, du16x, diskuse16x
+
+SETTINGS
+Thumbnail: diskuse16x-cli-story-thumbnail.png
+Subtitles: upload diskuse16x-cli-story.srt, "With timing", English
+Category: Science & Technology. Audience: not made for kids. Language: English.
+Altered or synthetic content: the narration is a synthetic voice, and no real person, place or event is shown.
+Length: {length}
