@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Finds and downloads the universal Mac app that GitHub Actions built, ad hoc signed, from a
+# release tag. Publish release keeps it as an artifact of its run. scripts/sign-mac-release
+# signs that very build, and Finish release compares the signed app with it.
+#
+#   scripts/github-mac-build find TAG COMMIT    prints the artifact's ID and its size in bytes
+#   scripts/github-mac-build download ID DIR    downloads it into DIR, checks its SHA-256 file,
+#                                               unpacks it and prints the path of the app
+#
+# It needs gh, signed in, and GH_REPO or a checkout of the repository.
+set -euo pipefail
+
+artifact=diskuse16x-macos-universal-unsigned
+fail() {
+    echo "$*" >&2
+    exit 1
+}
+
+case "$#:${1:-}" in
+    3:find)
+        tag="$2" commit="$3"
+        # Only a push of this tag at this commit counts. With more than one run, or a run
+        # repeated in full, the newest build is the one to sign and to compare with.
+        runs="$(gh api "repos/{owner}/{repo}/actions/workflows/publish-cli.yml/runs?event=push&head_sha=$commit&per_page=100" |
+            jq -r --arg tag "$tag" --arg commit "$commit" \
+                '.workflow_runs[] | select(.head_branch == $tag and .head_sha == $commit) | .id')"
+        [[ -n "$runs" ]] || fail "Publish release hasn't run for $tag at this commit."
+        newest="$(for run in $runs; do
+            gh api "repos/{owner}/{repo}/actions/runs/$run/artifacts?name=$artifact&per_page=100" |
+                jq -r --arg name "$artifact" \
+                    '.artifacts[] | select(.name == $name and (.expired | not)) | [.created_at, .id, .size_in_bytes] | @tsv'
+        done | LC_ALL=C sort | tail -n 1)"
+        [[ -n "$newest" ]] ||
+            fail "Publish release has no Mac build for $tag. GitHub keeps builds for 90 days."
+        cut -f 2,3 <<< "$newest" | tr '\t' ' '
+        ;;
+    3:download)
+        id="$2" folder="$3"
+        [[ "$id" =~ ^[0-9]+$ ]] || fail "Not an artifact ID: $id"
+        zip="diskuse16x-$(cat "$(dirname "$0")/release-version")-macos-universal.zip"
+        mkdir -p "$folder"
+        gh api "repos/{owner}/{repo}/actions/artifacts/$id/zip" > "$folder/artifact.zip"
+        unzip -qq "$folder/artifact.zip" -d "$folder/artifact"
+        [[ -f "$folder/artifact/$zip" && -f "$folder/artifact/$zip.sha256" ]] ||
+            fail "GitHub's build has no $zip with its SHA-256 file."
+        (cd "$folder/artifact" && shasum -a 256 -c "$zip.sha256" > /dev/null) ||
+            fail "GitHub's build doesn't match its SHA-256 file."
+        unzip -qq "$folder/artifact/$zip" -d "$folder/app"
+        [[ -d "$folder/app/DiskUse16x.app" ]] || fail "GitHub's $zip has no DiskUse16x.app."
+        printf '%s\n' "$folder/app/DiskUse16x.app"
+        ;;
+    *)
+        echo "Usage: $0 find TAG COMMIT | download ID DIR" >&2
+        exit 2
+        ;;
+esac

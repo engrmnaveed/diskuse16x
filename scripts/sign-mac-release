@@ -3,14 +3,19 @@
 # on the Mac that holds the Developer ID certificate (docs/release.md, "Sign the Mac app").
 #
 #   scripts/sign-mac-release            a test run from a clean checkout; uploads nothing
-#   scripts/sign-mac-release --upload   a release: from the vX.Y.Z tag, then uploads the ZIP
-#                                       to that version's draft release
+#   scripts/sign-mac-release --upload   a release: from the vX.Y.Z tag, signs the app that
+#                                       GitHub Actions built from it, then uploads the ZIP to
+#                                       that version's draft release
 #
-# It builds the universal app and signs it with the Developer ID Application identity of the
-# team in signing.local.env, with the hardened runtime and a secure timestamp. It sends it to
-# Apple's notary service with the notarytool keychain profile named there, staples the
-# ticket, packs the ZIP users download, and checks that ZIP as Homebrew unpacks it. It asks
-# before it sends anything to Apple and before it uploads.
+# A release never signs a local build: Finish release publishes the app only when it's
+# GitHub's own build plus the signature. A test run builds the app here.
+#
+# It signs the app with the Developer ID Application identity of the team in
+# signing.local.env, with the hardened runtime and a secure timestamp. It sends it to Apple's
+# notary service with the notarytool keychain profile named there, staples the ticket, packs
+# the ZIP users download, and checks that ZIP as Homebrew unpacks it, against the build it
+# signed. It asks before it downloads, before it sends anything to Apple and before it
+# uploads.
 #
 # It prints only its own lines and yes or no answers, which can be pasted anywhere. What
 # the tools say goes to a private log in ~/Library/Logs/16xbrains signing, which stays on
@@ -99,6 +104,8 @@ if "$upload"; then
     if gh release view "$tag" --json assets --jq '.assets[].name' 2> /dev/null | grep -qxF "$zip_name"; then
         stop "The draft $tag already has $zip_name. Delete that asset from the draft to replace it."
     fi
+    read -r build_id build_size < <(scripts/github-mac-build find "$tag" "$commit" 2> /dev/null) ||
+        stop "Publish release has no Mac build for $tag. GitHub keeps builds for 90 days."
     say "Release run for DiskUse16x $version, from the tag $tag."
 else
     say "Test run for DiskUse16x $version, from commit ${commit:0:12}. Nothing is uploaded."
@@ -128,17 +135,29 @@ identity="$(awk '{ print $2 }' <<< "$matches")"
 if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
-say "Building the universal app. This takes a few minutes."
-answer "Built the universal app" scripts/package-macos.sh --universal
+mkdir -p dist
 stage="$(mktemp -d "$root/dist/.diskuse16x-sign.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
+if "$upload"; then
+    confirm "Download GitHub's unsigned build of $tag ($(((build_size + 1048575) / 1048576)) MB)?" ||
+        stop "Nothing was downloaded."
+    if ! built="$(scripts/github-mac-build download "$build_id" "$stage/github" 2>> "$log")"; then
+        say "Downloaded GitHub's build, and it matches its SHA-256 file: no"
+        stop "Stopped."
+    fi
+    say "Downloaded GitHub's build, and it matches its SHA-256 file: yes"
+else
+    say "Building the universal app. This takes a few minutes."
+    answer "Built the universal app" scripts/package-macos.sh --universal
+    built="$root/dist/DiskUse16x.app"
+fi
 signed="$stage/DiskUse16x.app"
-answer "Copied it for signing" ditto "$root/dist/DiskUse16x.app" "$signed"
+answer "Copied it for signing" ditto "$built" "$signed"
 
 say "Signing. If macOS asks to use your key, enter your password and choose Allow, not Always Allow."
 answer "Signed" codesign --force --options runtime --timestamp --sign "$identity" "$signed"
 export DISKUSE16X_TEAM_ID="$team"
-scripts/check-mac-app --no-ticket "$signed" "$commit" || stop "The signed app failed a check."
+scripts/check-mac-app --no-ticket --built "$built" "$signed" "$commit" || stop "The signed app failed a check."
 
 answer "Packed it for the notary service" ditto -c -k --keepParent "$signed" "$stage/submission.zip"
 confirm "Send DiskUse16x $version, commit ${commit:0:12}, to Apple's notary service now?" ||
@@ -175,7 +194,7 @@ fi
 answer "Packed $zip_name" ditto -c -k --norsrc --noextattr --noacl --keepParent "$signed" "$stage/$zip_name"
 (cd "$stage" && shasum -a 256 "$zip_name" > "$zip_name.sha256")
 say "Checking the ZIP as users get it."
-scripts/check-mac-app "$stage/$zip_name" "$commit" || stop "The packed app failed a check."
+scripts/check-mac-app --built "$built" "$stage/$zip_name" "$commit" || stop "The packed app failed a check."
 mv -f "$stage/$zip_name" "$stage/$zip_name.sha256" dist/
 say "The signed ZIP is dist/$zip_name."
 

@@ -1,8 +1,9 @@
 name: Finish release
 
 # Run on a version tag once the owner's scripts/sign-mac-release --upload has put the signed,
-# notarized Mac app on the tag's draft release (docs/release.md). It checks that app, adds
-# the cask, publishes the release, then updates the Homebrew tap and publishes the crate.
+# notarized Mac app on the tag's draft release (docs/release.md). It checks that app, and that
+# it's the build Publish release made from the tag plus the signature. Then it attests the
+# app, adds the cask, publishes the release, updates the Homebrew tap and publishes the crate.
 on:
   workflow_dispatch:
 
@@ -19,6 +20,8 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     permissions:
+      # Publish release's unsigned build is an artifact of its run.
+      actions: read
       # Draft releases are visible only to tokens that can write.
       contents: write
     env:
@@ -50,8 +53,11 @@ jobs:
             exit 1
           fi
           (cd "$download" && shasum -a 256 -c "$zip.sha256")
+          # Publish release's own build of this tag, which the owner signed.
+          read -r build_id _ < <(scripts/github-mac-build find "$GITHUB_REF_NAME" "$GITHUB_SHA")
+          built="$(scripts/github-mac-build download "$build_id" "$download/built")"
           # It unpacks the ZIP as Homebrew does. The checks print only yes or no, never the signer.
-          scripts/check-mac-app "$download/$zip" "$GITHUB_SHA"
+          scripts/check-mac-app --built "$built" "$download/$zip" "$GITHUB_SHA"
           read -r digest _ < "$download/$zip.sha256"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
@@ -61,7 +67,9 @@ jobs:
     # The owner, as this environment's required reviewer, approves each publication.
     environment: release
     permissions:
+      attestations: write
       contents: write
+      id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -70,24 +78,34 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Add the cask and publish the release
+      - name: Collect the checked app and add the cask
         shell: bash
         run: |
           version="$(cat scripts/release-version)"
           zip="diskuse16x-$version-macos-universal.zip"
           release="$RUNNER_TEMP/diskuse16x-release"
           mkdir -p "$release"
-          # The app checked above must still be the one on the draft.
-          gh release download "$GITHUB_REF_NAME" --pattern "$zip.sha256" --pattern du16x.rb --pattern du16x-pro.rb --dir "$release"
+          # The app checked above must still be the one on the draft, the ZIP and its SHA-256 file.
+          gh release download "$GITHUB_REF_NAME" --pattern "$zip" --pattern "$zip.sha256" \
+            --pattern du16x.rb --pattern du16x-pro.rb --dir "$release"
           read -r digest _ < "$release/$zip.sha256"
-          if [[ "$digest" != "$APP_DIGEST" ]]; then
+          if [[ "$digest" != "$APP_DIGEST" ]] || ! (cd "$release" && sha256sum -c "$zip.sha256"); then
             echo "::error::The Mac app on the draft changed after it was checked. Run this workflow again."
             exit 1
           fi
           scripts/render-cask "$version" "$digest" > "$release/diskuse16x.rb"
-          gh release upload "$GITHUB_REF_NAME" "$release/diskuse16x.rb" --clobber
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
           echo "RELEASE_DIR=$release" >> "$GITHUB_ENV"
+      # GitHub built this app from the tag, and the check above found nothing but the owner's
+      # signature added to it.
+      - name: Attest the Mac app's build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ env.RELEASE_DIR }}/diskuse16x-*-macos-universal.zip
+      - name: Publish the release
+        shell: bash
+        run: |
+          gh release upload "$GITHUB_REF_NAME" "$RELEASE_DIR/diskuse16x.rb" --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
       - name: Update the Homebrew tap
         shell: bash
         env:

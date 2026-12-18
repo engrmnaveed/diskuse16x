@@ -10,20 +10,20 @@ Check that [scripts/release-version](../scripts/release-version), [cli/Cargo.tom
 
 A release has three steps. GitHub Actions builds and tests everything, the owner signs the Mac app on their own Mac, and GitHub Actions publishes.
 
-1. **Tag.** Pushing a new `vX.Y.Z` tag that matches `scripts/release-version` runs **Publish release** (`publish-cli.yml`). It tests the four Rust targets, runs the Swift tests, checks that the universal Mac app builds and packs, attests build provenance for the CLI assets, and makes a **draft** release with them. The draft isn't public yet.
-2. **Sign.** The owner checks out the tag on the Mac that holds the Developer ID certificate and runs `scripts/sign-mac-release --upload`. It signs and notarizes the app and uploads the ZIP to the draft, as [Sign the Mac app](#sign-the-mac-app) describes.
-3. **Finish.** Run **Actions → Finish release** (`finish-release.yml`) on the tag, for example with `gh workflow run finish-release.yml --ref vX.Y.Z`. It unpacks the uploaded app with `unzip` and checks it with `scripts/check-mac-app`, including that it was built from the tagged commit. Then it waits for the `release` environment's reviewer, adds the cask, publishes the release, updates the Homebrew tap and publishes the crate.
+1. **Tag.** Pushing a new `vX.Y.Z` tag that matches `scripts/release-version` runs **Publish release** (`publish-cli.yml`). It tests the four Rust targets, runs the Swift tests, builds the universal Mac app and keeps it, ad hoc signed, as an artifact of the run, attests build provenance for the CLI assets, and makes a **draft** release with them. The draft isn't public yet.
+2. **Sign.** The owner checks out the tag on the Mac that holds the Developer ID certificate and runs `scripts/sign-mac-release --upload`. It downloads the app that step 1 built, signs and notarizes it, and uploads the ZIP to the draft, as [Sign the Mac app](#sign-the-mac-app) describes.
+3. **Finish.** Run **Actions → Finish release** (`finish-release.yml`) on the tag, for example with `gh workflow run finish-release.yml --ref vX.Y.Z`. It unpacks the uploaded app with `unzip` and checks it with `scripts/check-mac-app`, including that it's step 1's build with nothing but the signature added. Then it waits for the `release` environment's reviewer, attests the Mac app, adds the cask, publishes the release, updates the Homebrew tap and publishes the crate.
 
 The published release has these assets:
 
 - the checksummed CLI archives for both editions: `diskuse16x-<target>.tar.gz` (Basic) and `diskuse16x-pro-<target>.tar.gz` (Pro), built from the same tag for all four targets
-- `diskuse16x-X.Y.Z-macos-universal.zip` and its `.sha256` file, from the owner's Mac
+- `diskuse16x-X.Y.Z-macos-universal.zip` and its `.sha256` file: GitHub's build, signed on the owner's Mac
 - `.deb` and `.rpm` packages of both editions for the two Linux targets, with `.sha256` files: `diskuse16x_<arch>.deb`, `diskuse16x-pro_<arch>.deb`, `diskuse16x.<arch>.rpm` and `diskuse16x-pro.<arch>.rpm`. Each Linux CI job builds them from its archives with `scripts/package-linux.sh` and installs, switches and removes them with `scripts/check-linux-packages.py`, on the runner for `.deb` and in a Fedora container for `.rpm`.
 - `diskuse16x.rb`, the Homebrew cask rendered by `scripts/render-cask` from the app ZIP's digest
 - `du16x.rb` and `du16x-pro.rb`, the CLI formulas rendered by `scripts/render-formula` from the archives' digests. `scripts/check-formula.sh` installs and tests both from local archives in the macOS arm64 and Linux x86-64 CI jobs.
 - `install.sh` and `install.sh.sha256`
 
-GitHub attests every asset it builds. The Mac app is built on the owner's Mac, so it has no GitHub attestation: its Developer ID signature and Apple's notarization show where it comes from. From 1.0.1, the Mac app is signed and notarized. Releases up to 1.0.0 were ad hoc signed, attested, and published by **Publish release** alone.
+GitHub attests every asset it builds. **Publish release** attests the CLI assets and `install.sh`, and **Finish release** attests the Mac app once it has checked the signed app against GitHub's own build, so `gh attestation verify` takes `finish-release.yml` as the Mac app's `--signer-workflow`. From 1.0.1, the Mac app is signed and notarized. Releases up to 1.0.0 were ad hoc signed, attested, and published by **Publish release** alone.
 
 **Release artifacts** (`release-artifacts.yml`) builds and tests the CLI assets from `main` or the version tag without publishing anything.
 
@@ -75,14 +75,17 @@ The app needs no entitlements, no provisioning profile and no Installer certific
 
 ### What the script does
 
-`scripts/sign-mac-release` runs only in your own Terminal, never in CI. It reads `signing.local.env`, checks that the checkout is clean, and finds the one valid Developer ID Application identity of that team. It builds the universal app and signs a copy with the hardened runtime and a secure timestamp. At macOS's prompt to use the key, enter your login password and choose **Allow**, not **Always Allow**.
+`scripts/sign-mac-release` runs only in your own Terminal, never in CI. It reads `signing.local.env`, checks that the checkout is clean, and finds the one valid Developer ID Application identity of that team. With `--upload`, from the version tag, it asks before it downloads the app that **Publish release** built from that tag (`scripts/github-mac-build`). Without `--upload`, from a clean `main`, it's a test run that builds the app on your Mac and uploads nothing. It signs a copy of the app with the hardened runtime and a secure timestamp. At macOS's prompt to use the key, enter your login password and choose **Allow**, not **Always Allow**.
 
-It asks before it sends the app to Apple's notary service with your keychain profile. Once Apple accepts it, the script staples the ticket and asks Gatekeeper with `syspolicy_check distribution`. It then packs `dist/diskuse16x-X.Y.Z-macos-universal.zip` with `ditto`, without resource forks, extended attributes or ACLs, unpacks it with `unzip` as Homebrew does, and checks it again. Builds on a Mac carry a `com.apple.provenance` attribute, and a plain `ditto -c -k` keeps attributes as AppleDouble `._` files, which `unzip` puts inside the bundle, breaking its signature. `scripts/archive-macos.sh` packs the unsigned ZIP in CI the same way. With `--upload`, from the version tag, it asks once more and uploads the ZIP and its `.sha256` file to the draft release. Without `--upload`, from a clean `main`, it's a test run that uploads nothing.
+It asks before it sends the app to Apple's notary service with your keychain profile. Once Apple accepts it, the script staples the ticket and asks Gatekeeper with `syspolicy_check distribution`. It then packs `dist/diskuse16x-X.Y.Z-macos-universal.zip` with `ditto`, without resource forks, extended attributes or ACLs, unpacks it with `unzip` as Homebrew does, and checks it again. Builds on a Mac carry a `com.apple.provenance` attribute, and a plain `ditto -c -k` keeps attributes as AppleDouble `._` files, which `unzip` puts inside the bundle, breaking its signature. `scripts/archive-macos.sh` packs the unsigned ZIP in CI the same way. With `--upload`, it asks once more and uploads the ZIP and its `.sha256` file to the draft release.
+
+Releases sign GitHub's build rather than a local one, so users get the app that CI's toolchain built and tested. `scripts/compare-mac-builds.py` proves it, on your Mac and again in **Finish release**: every file must match byte for byte. Only the resource seal, the notarization ticket, and the signature at the end of each half of the universal executable, with the three header fields that hold its size, may differ. CI runs its self-test on every change. GitHub keeps the build for 90 days, so sign and finish a release within that time.
 
 It prints only its own lines and the yes or no answers of `scripts/check-mac-app`:
 
 - for the ZIP, that it holds only the app and no AppleDouble files
 - the version, and the commit the app was built from
+- the same build as the unsigned one, apart from the signature
 - both architectures
 - the signature, and its identifier `com.16xbrains.diskuse16x`
 - a Developer ID Application identity, tested by Apple's Developer ID requirement rather than the certificate's name, and of the expected team
