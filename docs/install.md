@@ -192,7 +192,10 @@ Releases from 0.2.2 publish a universal Mac app for Apple silicon and Intel on m
 
 ### Install from the disk image
 
-1. Download **[DiskUse16x.dmg](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg)**. This link always gives the newest release.
+1. Download the disk image. The button always gives the newest release.
+
+   <a href="https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg"><img src="../Branding/DownloadMac.png" width="360" alt="Download DiskUse16x.dmg for Mac"></a>
+
 2. Open it, and drag **DiskUse16x** onto **Applications**.
 3. Open DiskUse16x from Applications, then eject the disk image in Finder.
 

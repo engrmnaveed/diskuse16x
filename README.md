@@ -33,7 +33,9 @@
 
 For macOS 14 or later, on Apple silicon or Intel.
 
-**[Download DiskUse16x.dmg](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg)**, open it, and drag **DiskUse16x** to **Applications**. It's signed and notarized by Apple. The first time, macOS may ask whether you want to open an app downloaded from the internet: click **Open**.
+<a href="https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg"><img src="Branding/DownloadMac.png" width="360" alt="Download DiskUse16x.dmg for Mac"></a>
+
+Open the disk image and drag **DiskUse16x** to **Applications**. It's signed and notarized by Apple. The first time, macOS may ask whether you want to open an app downloaded from the internet: click **Open**.
 
 Or use Homebrew:
 

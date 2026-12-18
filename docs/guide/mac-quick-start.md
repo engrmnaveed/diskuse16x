@@ -6,7 +6,10 @@ Prefer to watch? The **Mac app walkthrough** video [is on YouTube](https://youtu
 
 ## 1. Install and open DiskUse16x
 
-1. Download **[DiskUse16x.dmg](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg)** and open it.
+1. Download the disk image and open it.
+
+   <a href="https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg"><img src="../../Branding/DownloadMac.png" width="360" alt="Download DiskUse16x.dmg for Mac"></a>
+
 2. Drag **DiskUse16x** onto **Applications**.
 3. Open DiskUse16x from Applications, or from Spotlight (⌘Space, then type DiskUse16x). macOS may ask once whether you want to open an app downloaded from the internet: click **Open**.
 
