@@ -32,7 +32,7 @@ fi
 
 team=""
 if [[ -f signing.local.env ]]; then
-    team="$(sed -n 's/^DISKUSE16X_TEAM_ID=//p' signing.local.env | head -n 1 | tr -d " \"'\r")"
+    team="$(sed -n 's/^DISKUSE16X_TEAM_ID=//p' signing.local.env | tail -n 1 | tr -d " \"'\r")"
 fi
 if [[ -n "$team" ]]; then
     while IFS= read -r place; do

@@ -73,11 +73,19 @@ settings=signing.local.env
     stop "There's no signing.local.env. Copy signing.local.env.example to signing.local.env and fill it in, as docs/release.md describes."
 git check-ignore -q "$settings" || stop "git doesn't ignore signing.local.env. Restore its line in .gitignore first."
 team="" kind="" profile=""
-while IFS= read -r line; do
+number=0
+# The last line counts too when the file doesn't end with a newline.
+while IFS= read -r line || [[ -n "$line" ]]; do
+    number=$((number + 1))
     case "$line" in
         DISKUSE16X_TEAM_ID=*) team="$(trim "${line#*=}")" ;;
         DISKUSE16X_SIGN_KIND=*) kind="$(trim "${line#*=}")" ;;
         DISKUSE16X_NOTARY_PROFILE=*) profile="$(trim "${line#*=}")" ;;
+        *)
+            # Only the line's number: a stray line may hold a value.
+            [[ "$line" =~ ^[[:space:]]*(#.*)?$ ]] ||
+                stop "Line $number of signing.local.env isn't one of its three settings. Their names are in signing.local.env.example and start with DISKUSE16X_."
+            ;;
     esac
 done < "$settings"
 [[ "$team" =~ ^[A-Z0-9]{10}$ ]] ||
