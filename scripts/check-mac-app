@@ -6,11 +6,15 @@
 # a team or a tool's output, so its lines can go into a public log or a chat. Exits 1 when
 # an answer is no.
 #
-#   scripts/check-mac-app [--no-ticket] APP_OR_ZIP [COMMIT]
+#   scripts/check-mac-app [--no-ticket] [--built BUILT_APP] APP_OR_ZIP [COMMIT]
 #
 # Given the release ZIP, it first checks that the ZIP holds only DiskUse16x.app and no
 # AppleDouble files, which unzip would put inside the bundle, then unpacks it with unzip, as
 # Homebrew does, and checks the app in it.
+#
+# BUILT_APP is the unsigned build the app was signed from: for a release, the one GitHub
+# Actions made from the tag. With it, scripts/compare-mac-builds.py checks that the two are
+# the same apart from the signature.
 #
 # scripts/sign-mac-release runs it on the owner's Mac, on the signed app with --no-ticket
 # before notarization and on the packed ZIP after it. Finish release runs it in GitHub
@@ -25,13 +29,17 @@ set -uo pipefail
 developer_id_requirement='anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13]'
 bundle_id=com.16xbrains.diskuse16x
 
-ticket=true
-if [[ "${1:-}" == --no-ticket ]]; then
-    ticket=false
+ticket=true built=""
+while [[ "${1:-}" == --* ]]; do
+    case "$#:$1" in
+        *:--no-ticket) ticket=false ;;
+        [2-9]:--built) built="$2"; shift ;;
+        *) set --; break ;;
+    esac
     shift
-fi
+done
 if [[ "$(uname -s)" != Darwin || "$#" -lt 1 || "$#" -gt 2 ]]; then
-    echo "Usage on macOS: $0 [--no-ticket] APP_OR_ZIP [COMMIT]" >&2
+    echo "Usage on macOS: $0 [--no-ticket] [--built BUILT_APP] APP_OR_ZIP [COMMIT]" >&2
     exit 2
 fi
 input="$1"
@@ -96,6 +104,16 @@ no_get_task_allow() { ! grep -q 'com.apple.security.get-task-allow' <<< "$entitl
 answer "DiskUse16x $version" is_this_version
 if [[ -n "$commit" ]]; then
     answer "Built from the expected commit" built_from_commit
+fi
+if [[ -n "$built" ]]; then
+    # On a no, its one line names the file or the architecture that differs.
+    if difference="$(python3 -I "$(dirname "$0")/compare-mac-builds.py" "$app" "$built" 2> /dev/null)"; then
+        echo "Same build as the unsigned one, apart from the signature: yes"
+    else
+        echo "Same build as the unsigned one, apart from the signature: no"
+        printf '  %s\n' "${difference:-The comparison failed.}"
+        failed=1
+    fi
 fi
 answer "Universal for Apple silicon and Intel" universal
 answer "Signature verifies" codesign --verify --deep --strict "$app"
