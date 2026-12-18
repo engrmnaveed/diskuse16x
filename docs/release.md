@@ -36,7 +36,7 @@ The cask and the CLI formulas are published through the public tap repository `e
 - **Each release:** **Finish release** commits `Casks/diskuse16x.rb`, `Formula/du16x.rb` and `Formula/du16x-pro.rb` to the tap after creating the release. Releases before 1.0 published the cask as `space16x`, so the job also removes `Casks/space16x.rb` and keeps `cask_renames.json` mapping it to `diskuse16x`, which moves its users over on `brew upgrade`.
 - **Without the secret:** the job skips the tap update and logs a notice. Download the three `.rb` files from the release and commit them to the same paths in the tap by hand.
 
-The install and uninstall one-liners in the README and the installation guide run `releases/latest/download/install.sh`, so they need no change when the installer does. The repository was named `engrmnaveed/diskspace-16x` before 1.0. GitHub redirects that name, but releases before 1.0 are attested under it.
+The install and uninstall one-liners in the README and the installation guide use `https://16xlabs.com/du16x`, which redirects (302) to `releases/latest/download/install.sh`, so they need no change when the installer does. The redirect is one line in the Caddy configuration of the owner's server. After each release, check that `curl -fsSL https://16xlabs.com/du16x` gives the same file as the release's `install.sh`, because a lapsed domain or a page in its place would break every install line. The repository was named `engrmnaveed/diskspace-16x` before 1.0. GitHub redirects that name, but releases before 1.0 are attested under it.
 
 ### crates.io
 

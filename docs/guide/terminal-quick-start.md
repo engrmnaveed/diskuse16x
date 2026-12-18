@@ -11,7 +11,7 @@ Prefer to watch? The **terminal walkthrough** video [is on YouTube](https://yout
 Paste this line into your terminal and press Return:
 
 ```sh
-curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
+curl -fsSL https://16xlabs.com/du16x | sh
 ```
 
 It installs the `diskuse16x` command for your user only, so it doesn't ask for an admin password. It also installs `du16x`, a shorter name for the same command, so you can type either one. Then open a new terminal window.
