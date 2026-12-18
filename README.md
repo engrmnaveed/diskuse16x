@@ -48,10 +48,10 @@ The [installation guide](docs/install.md#install-the-mac-app) has more ways, and
 The command-line tool is a separate install, for macOS 14 or later and Linux on x86-64 or ARM64. It needs no `sudo`:
 
 ```sh
-curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
+curl -fsSL https://16xlabs.com/du16x | sh
 ```
 
-Open a new terminal window, then run `du16x` to explore the folder you're in. `diskuse16x` is the same command's full name.
+Open a new terminal window, then run `du16x` to explore the folder you're in. `diskuse16x` is the same command's full name. The short address redirects to the [latest release's `install.sh`](docs/install.md#install-the-cli-from-a-release).
 
 <details>
 <summary><b>Other ways:</b> Homebrew, Debian and Ubuntu, Fedora, Cargo, or wget</summary>
@@ -85,7 +85,7 @@ cargo install diskuse16x
 **wget** instead of curl:
 
 ```sh
-wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
+wget -qO- https://16xlabs.com/du16x | sh
 ```
 
 ARM64 packages, Fish, version pinning and checksums are in the [installation guide](docs/install.md#install-a-linux-package).

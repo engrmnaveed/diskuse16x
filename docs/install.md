@@ -5,16 +5,16 @@
 Paste either line into your terminal:
 
 ```sh
-curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
+curl -fsSL https://16xlabs.com/du16x | sh
 ```
 
 ```sh
-wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
+wget -qO- https://16xlabs.com/du16x | sh
 ```
 
 Then open a new terminal window and run `du16x`, or `diskuse16x`, its full name. To use it in the same window, see [Update the current window's PATH](#update-the-current-windows-path).
 
-The lines run the `install.sh` that the latest release publishes, so the installer always matches that release's archives. Each release attests it with GitHub build provenance. To review it first, download it from the URL above, read it, check it with `gh attestation verify install.sh` as [Verify a release archive](#verify-a-release-archive) shows, and run `sh install.sh`. Add `--proto '=https' --tlsv1.2` to curl if you want it to refuse anything but HTTPS with TLS 1.2 or later.
+`16xlabs.com/du16x` is this project's own short address. It redirects to [the `install.sh` that the latest release publishes](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh) on GitHub and holds no copy of it, so the installer always matches that release's archives. If the short address doesn't answer, use that link's address in its place. Each release attests `install.sh` with GitHub build provenance. To review it first, download it from GitHub, read it, check it with `gh attestation verify install.sh` as [Verify a release archive](#verify-a-release-archive) shows, and run `sh install.sh`. Add `--proto '=https' --tlsv1.2` to curl if you want it to refuse anything but HTTPS with TLS 1.2 or later.
 
 The installer checks the archive's SHA-256 digest, installs to `$HOME/.local/share/diskuse16x/bin` without `sudo`, and sets up your shell's startup file when needed. Use curl or GNU Wget for the asset download. On a BusyBox-only image, install curl or use the manual archive instructions.
 
@@ -27,7 +27,7 @@ To pass options, end the line with `| sh -s --` and the options. For example, `|
 Paste this line to remove the executable, installer files, and shell startup entries created by the installer. It preserves pre-existing PATH entries and manually installed executables.
 
 ```sh
-curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --uninstall
+curl -fsSL https://16xlabs.com/du16x | sh -s -- --uninstall
 ```
 
 ## Install DiskUse16x Pro
@@ -35,7 +35,7 @@ curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/in
 DiskUse16x comes in two free editions. Basic, which the commands above install, is the lightweight default. Pro adds more analysis, starting with `diskuse16x diff`, which compares two scans. Both install the same `diskuse16x` command in the same place, so installing one edition replaces the other. Add `--pro` to the installer:
 
 ```sh
-curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --pro
+curl -fsSL https://16xlabs.com/du16x | sh -s -- --pro
 ```
 
 `diskuse16x --version` ends with `(pro)` in the Pro edition. Run the Basic line again to switch back. `--uninstall` removes either edition. In Basic, a Pro command such as `diskuse16x diff` prints a one-line hint to install Pro and exits with code 1. Releases from 0.6.0 publish `diskuse16x-pro-<target>.tar.gz` beside each Basic archive, built from the same tag. The [Pro CLI reference](cli-pro.md) documents Pro's commands. In the Mac app, Pro features are part of the one app: turn them on in **Settings → Pro features**.
@@ -49,13 +49,13 @@ A command piped to `sh` can't change the window you run it from, so the lines ab
 In Bash or Zsh:
 
 ```sh
-diskuse16x_path=$(curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+diskuse16x_path=$(curl -fsSL https://16xlabs.com/du16x | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
 ```
 
 In Fish:
 
 ```fish
-set -l diskuse16x_path (curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path); and test -n "$diskuse16x_path"; and set -gx PATH (string split : -- "$diskuse16x_path")
+set -l diskuse16x_path (curl -fsSL https://16xlabs.com/du16x | sh -s -- --shell-path); and test -n "$diskuse16x_path"; and set -gx PATH (string split : -- "$diskuse16x_path")
 ```
 
 ### Candidate CLI targets
@@ -221,7 +221,7 @@ Upgrade with `brew upgrade --cask diskuse16x`. Remove the app with `brew uninsta
 To install the app without leaving Terminal, paste this:
 
 ```sh
-curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --app
+curl -fsSL https://16xlabs.com/du16x | sh -s -- --app
 ```
 
 It downloads the newest release's app ZIP, checks its SHA-256 checksum and the app's signature, and installs **DiskUse16x.app** into the Applications folder in your home folder, `~/Applications`, without an admin password. Spotlight and Launchpad find it there. If an earlier copy is in that folder, it replaces it. Quit DiskUse16x first.
