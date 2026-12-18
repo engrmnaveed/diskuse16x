@@ -77,25 +77,28 @@ The app needs no entitlements, no provisioning profile and no Installer certific
 
 `scripts/sign-mac-release` runs only in your own Terminal, never in CI. It reads `signing.local.env`, checks that the checkout is clean, and finds the one valid Developer ID Application identity of that team. It builds the universal app and signs a copy with the hardened runtime and a secure timestamp. At macOS's prompt to use the key, enter your login password and choose **Allow**, not **Always Allow**.
 
-It asks before it sends the app to Apple's notary service with your keychain profile. Once Apple accepts it, the script staples the ticket and asks Gatekeeper with `syspolicy_check distribution`. It then packs `dist/diskuse16x-X.Y.Z-macos-universal.zip` with `ditto`, unpacks it with `unzip` as Homebrew does, and checks it again. With `--upload`, from the version tag, it asks once more and uploads the ZIP and its `.sha256` file to the draft release. Without `--upload`, from a clean `main`, it's a test run that uploads nothing.
+It asks before it sends the app to Apple's notary service with your keychain profile. Once Apple accepts it, the script staples the ticket and asks Gatekeeper with `syspolicy_check distribution`. It then packs `dist/diskuse16x-X.Y.Z-macos-universal.zip` with `ditto`, without resource forks, extended attributes or ACLs, unpacks it with `unzip` as Homebrew does, and checks it again. Builds on a Mac carry a `com.apple.provenance` attribute, and a plain `ditto -c -k` keeps attributes as AppleDouble `._` files, which `unzip` puts inside the bundle, breaking its signature. `scripts/archive-macos.sh` packs the unsigned ZIP in CI the same way. With `--upload`, from the version tag, it asks once more and uploads the ZIP and its `.sha256` file to the draft release. Without `--upload`, from a clean `main`, it's a test run that uploads nothing.
 
 It prints only its own lines and the yes or no answers of `scripts/check-mac-app`:
 
+- for the ZIP, that it holds only the app and no AppleDouble files
 - the version, and the commit the app was built from
 - both architectures
-- the signature
-- a Developer ID Application identity of the expected team
+- the signature, and its identifier `com.16xbrains.diskuse16x`
+- a Developer ID Application identity, tested by Apple's Developer ID requirement rather than the certificate's name, and of the expected team
 - the hardened runtime
 - a secure timestamp
 - no `get-task-allow`
 - notarization accepted and the ticket stapled
 - Gatekeeper's verdict
 
-Those lines are safe to share. Everything the tools say, and Apple's notary log, go to `~/Library/Logs/DiskUse16x` and stay private. If notarization fails, decide what more the script should print rather than sharing the log.
+Those lines are safe to share. Everything the tools say, and Apple's notary log, go to `~/Library/Logs/16xbrains signing` and stay private. The folder isn't named after the app, so an uninstaller app that removes everything it finds called DiskUse16x leaves it alone. Such an uninstaller may also remove the builds in this checkout's `dist` and `.build` folders, so don't use one on DiskUse16x while a release is in progress. If notarization fails, decide what more the script should print rather than sharing the log.
 
 ### The certificate
 
 Renew the Developer ID Application certificate before it expires, in the Apple Developer account. Apps signed earlier keep opening, because their signatures carry a secure timestamp. A new certificate of the same team keeps the app's designated requirement, so users keep their Full Disk Access setting. Never revoke the certificate: apps signed with a revoked certificate stop opening.
+
+While the renewed certificate and the old one are both valid, `scripts/sign-mac-release` finds two identities and stops rather than guess. Choosing the one that expires last is on the roadmap before the first renewal, due in December 2027.
 
 - [Apple notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/)
 - [Apple packaging guide](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution)

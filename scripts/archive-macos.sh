@@ -30,7 +30,9 @@ name="diskuse16x-$version-macos-universal.zip"
 mkdir -p dist
 stage="$(mktemp -d "$PWD/dist/.diskuse16x-archive.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
-ditto -c -k --keepParent "$app" "$stage/$name"
+# Without resource forks, extended attributes or ACLs, which a ZIP keeps as AppleDouble ._
+# files that unzip would put inside the bundle, breaking its signature.
+ditto -c -k --norsrc --noextattr --noacl --keepParent "$app" "$stage/$name"
 (cd "$stage" && shasum -a 256 "$name" > "$name.sha256")
 mv -f "$stage/$name" "$stage/$name.sha256" dist/
 printf '%s\n' "$PWD/dist/$name"
