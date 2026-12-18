@@ -29,7 +29,9 @@ Not sure? On a Mac, start with the app. Both show the same numbers, so you can u
 
 ## Watch a walkthrough
 
-Two short videos with on-screen captions show every step:
+**New to the terminal tool? Start with the story** (10:50): [The night the disk filled up](https://youtu.be/-ggZD-oqFBs). A server runs out of space at 2:14 in the morning, and you follow the whole search and cleanup with narration and subtitles.
+
+Two short videos with on-screen captions show every step. They were recorded when DiskUse16x was called Space 16X, so you see that name and the `space16x` command in them. Type `diskuse16x` instead.
 
 - **Mac app walkthrough** (2:46): [watch on YouTube](https://youtu.be/34wE80c-4d0)
 - **Terminal walkthrough** (2:30): [watch on YouTube](https://youtu.be/5aBSDL4HIuo)
