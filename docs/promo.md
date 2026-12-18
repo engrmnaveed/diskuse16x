@@ -81,7 +81,7 @@ Don't render the walkthroughs again for every release. Run the script with `--no
 
 ## CLI story video
 
-[`scripts/story/`](../scripts/story/) makes a narrated walkthrough of the CLI, about 11 minutes long: a server's disk fills up at night, and the story follows the search, the fix and everything else the tool does. It's made once and kept, like the walkthroughs. It's [on YouTube](https://youtu.be/NjuPl1lkYL4) since 2026-12-18. In its description, write clock times in words, such as “past two in the morning”: YouTube turns 2:14 into a link to that moment in the video.
+[`scripts/story/`](../scripts/story/) makes a narrated walkthrough of the CLI, about 11 minutes long: a server's disk fills up at night, and the story follows the search, the fix and everything else the tool does. It's made once and kept, like the walkthroughs. It's [on YouTube](https://youtu.be/-ggZD-oqFBs) since 2026-12-18. In its description, write clock times in words, such as “past two in the morning”: YouTube turns 2:14 into a link to that moment in the video.
 
 It needs a Mac with the promo's virtual environment set up as above, FFmpeg, Google Chrome (for a picture of the HTML report), Docker running with the `alpine` and `rust:1.100.0-alpine` images, and [Ollama](https://ollama.com) 0.40 or later running with the voice, `ollama pull phonon:31m-en`. Build both CLI editions for the Mac into `cli/target/release` and `cli/target/pro/release`, and for Linux as `.build/story/linux/diskuse16x` and `.build/story/linux/diskuse16x-pro`. Then:
 
