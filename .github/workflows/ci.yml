@@ -51,6 +51,7 @@ jobs:
           (cd dist && shasum -a 256 -c "$(basename "$archive").sha256")
           # Finish release relies on this to tell a signature from any other change.
           scripts/compare-mac-builds.py --self-test "$app"
+          scripts/make-mac-image "$app" "$RUNNER_TEMP/DiskUse16x.dmg"
           read -r digest _ < "$archive.sha256"
           brew tap-new --no-git local/diskuse16x-ci
           tap="$(brew --repository local/diskuse16x-ci)"

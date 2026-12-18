@@ -1,9 +1,9 @@
 name: Finish release
 
 # Run on a version tag once the owner's scripts/sign-mac-release --upload has put the signed,
-# notarized Mac app on the tag's draft release (docs/release.md). It checks that app, and that
-# it's the build Publish release made from the tag plus the signature. Then it attests the
-# app, adds the cask, publishes the release, updates the Homebrew tap and publishes the crate.
+# notarized Mac app on the tag's draft release, as a ZIP and a disk image (docs/release.md). It
+# checks both, and that the app in each is the build Publish release made from the tag plus
+# the signature. Then it attests both, adds the cask, publishes the release, updates the Homebrew tap and publishes the crate.
 on:
   workflow_dispatch:
 
@@ -29,6 +29,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
     outputs:
       digest: ${{ steps.check.outputs.digest }}
+      image_digest: ${{ steps.check.outputs.image_digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,18 +49,24 @@ jobs:
           fi
           zip="diskuse16x-$version-macos-universal.zip"
           download="$RUNNER_TEMP/diskuse16x-mac-app"
-          if ! gh release download "$GITHUB_REF_NAME" --pattern "$zip" --pattern "$zip.sha256" --dir "$download"; then
-            echo "::error::The draft has no $zip yet. The owner uploads it with scripts/sign-mac-release --upload."
-            exit 1
-          fi
-          (cd "$download" && shasum -a 256 -c "$zip.sha256")
+          image=DiskUse16x.dmg
+          for file in "$zip" "$zip.sha256" "$image" "$image.sha256"; do
+            if ! gh release download "$GITHUB_REF_NAME" --pattern "$file" --dir "$download"; then
+              echo "::error::The draft has no $file yet. The owner uploads it with scripts/sign-mac-release --upload."
+              exit 1
+            fi
+          done
+          (cd "$download" && shasum -a 256 -c "$zip.sha256" "$image.sha256")
           # Publish release's own build of this tag, which the owner signed.
           read -r build_id _ < <(scripts/github-mac-build find "$GITHUB_REF_NAME" "$GITHUB_SHA")
           built="$(scripts/github-mac-build download "$build_id" "$download/built")"
           # It unpacks the ZIP as Homebrew does. The checks print only yes or no, never the signer.
           scripts/check-mac-app --built "$built" "$download/$zip" "$GITHUB_SHA"
+          scripts/check-mac-app --built "$built" "$download/$image" "$GITHUB_SHA"
           read -r digest _ < "$download/$zip.sha256"
+          read -r image_digest _ < "$download/$image.sha256"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "image_digest=$image_digest" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: mac-app
@@ -74,6 +81,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       APP_DIGEST: ${{ needs.mac-app.outputs.digest }}
+      IMAGE_DIGEST: ${{ needs.mac-app.outputs.image_digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,11 +93,15 @@ jobs:
           zip="diskuse16x-$version-macos-universal.zip"
           release="$RUNNER_TEMP/diskuse16x-release"
           mkdir -p "$release"
-          # The app checked above must still be the one on the draft, the ZIP and its SHA-256 file.
+          # The ZIP and the disk image checked above must still be the ones on the draft, and
+          # their SHA-256 files too.
           gh release download "$GITHUB_REF_NAME" --pattern "$zip" --pattern "$zip.sha256" \
+            --pattern DiskUse16x.dmg --pattern DiskUse16x.dmg.sha256 \
             --pattern du16x.rb --pattern du16x-pro.rb --dir "$release"
           read -r digest _ < "$release/$zip.sha256"
-          if [[ "$digest" != "$APP_DIGEST" ]] || ! (cd "$release" && sha256sum -c "$zip.sha256"); then
+          read -r image_digest _ < "$release/DiskUse16x.dmg.sha256"
+          if [[ "$digest" != "$APP_DIGEST" || "$image_digest" != "$IMAGE_DIGEST" ]] ||
+            ! (cd "$release" && sha256sum -c "$zip.sha256" DiskUse16x.dmg.sha256); then
             echo "::error::The Mac app on the draft changed after it was checked. Run this workflow again."
             exit 1
           fi
@@ -97,10 +109,12 @@ jobs:
           echo "RELEASE_DIR=$release" >> "$GITHUB_ENV"
       # GitHub built this app from the tag, and the check above found nothing but the owner's
       # signature added to it.
-      - name: Attest the Mac app's build provenance
+      - name: Attest the Mac app's build provenance, in the ZIP and the disk image
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: ${{ env.RELEASE_DIR }}/diskuse16x-*-macos-universal.zip
+          subject-path: |
+            ${{ env.RELEASE_DIR }}/diskuse16x-*-macos-universal.zip
+            ${{ env.RELEASE_DIR }}/DiskUse16x.dmg
       - name: Publish the release
         shell: bash
         run: |
