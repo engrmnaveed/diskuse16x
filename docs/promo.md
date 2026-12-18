@@ -76,3 +76,24 @@ It builds both CLI editions into `cli/target/guide-basic` and `cli/target/guide-
 The pieces live in [`scripts/guide/`](../scripts/guide/): `fixture.py` makes the folder, `terminal.py` and `storyboard.py` capture the explorer and lay out every screenshot, GIF and video scene, `GuideCapture.swift` drives the app's views, and `GuideRender.swift` draws the windows, captions and terminal screens. When the UI changes, rerun the script and commit the new images. Change what a scene shows in `storyboard.py`. The script stops with a clear message when an expected screen doesn't appear or a YouTube chapter would last less than 10 seconds. These files are outside the promo workflow's paths, so changing them doesn't render a new Short.
 
 The walkthroughs are on YouTube: the [Mac app walkthrough](https://youtu.be/34wE80c-4d0) and the [terminal walkthrough](https://youtu.be/5aBSDL4HIuo). To publish a new version, upload its MP4 in YouTube Studio with the title, description and chapters from its text file, and its thumbnail. Then point its links in `docs/guide/README.md` and the matching quick start to the new video.
+
+Don't render the walkthroughs again for every release. Run the script with `--no-videos` to refresh the screenshots and GIFs, and make new walkthroughs only when the owner asks, or when a change makes the published ones wrong.
+
+## CLI story video
+
+[`scripts/story/`](../scripts/story/) makes a narrated walkthrough of the CLI, about 11 minutes long: a server's disk fills up at night, and the story follows the search, the fix and everything else the tool does. It's made once and kept, like the walkthroughs.
+
+It needs a Mac with the promo's virtual environment set up as above, FFmpeg, Google Chrome (for a picture of the HTML report), Docker running with the `alpine` and `rust:1.100.0-alpine` images, and [Ollama](https://ollama.com) 0.40 or later running with the voice, `ollama pull phonon:31m-en`. Build both CLI editions for the Mac into `cli/target/release` and `cli/target/pro/release`, and for Linux as `.build/story/linux/diskuse16x` and `.build/story/linux/diskuse16x-pro`. Then:
+
+```sh
+.build/promo-venv/bin/python scripts/story/build.py --fresh
+```
+
+| Output | Use |
+| --- | --- |
+| `dist/story/diskuse16x-cli-story.mp4` | The video at 1920 × 1080, 30 fps, H.264/AAC. Upload it to YouTube. |
+| `dist/story/diskuse16x-cli-story.srt` | English subtitles with the written words, to upload beside it |
+| `dist/story/diskuse16x-cli-story-youtube.txt` | Title, description with chapters, tags and upload settings |
+| `dist/story/diskuse16x-cli-story-thumbnail.png` | The 1280 × 720 thumbnail |
+
+`story.py` holds every spoken line and what the picture does meanwhile, so edit the story there. `computers.py` makes the two computers: the guide's folder as a laptop, and a container without a network as the server. `capture.py` records the real CLI on both. `voice.py` speaks the lines on the Mac and keeps each clip. Run it alone to compare a transcript of every clip with the script, and choose another take of a line in `takes.json`. `render.swift` draws the frames, with the fonts in `fonts/` (SIL Open Font License). `build.py --sheet` draws one frame for every line, to check before a full render. The shop, its server, the `df` output and the error line are made up, and the video's description says so.
