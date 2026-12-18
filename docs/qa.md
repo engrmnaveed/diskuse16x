@@ -5,6 +5,8 @@ Releases before 1.0 were named Space 16X.
 ## 1.0.1
 
 - **Signing test run (2026-12-18):** on the signing Mac, the owner ran `scripts/sign-mac-release` from `main` (`981ec64`) on a local build. Every answer was yes: the Developer ID Application identity and team, the hardened runtime, the secure timestamp, no `get-task-allow`, notarization, the stapled ticket, Gatekeeper's `syspolicy_check distribution`, and the packed ZIP's contents. The app signed with the real certificate was the same build as the unsigned one, apart from the signature.
+- **Published (2026-12-18)** from the tag `v1.0.1` (`ac9c7ce`). Publish release run 50285884962 made the draft with 36 files: all 17 checksums matched, and all 17 attested files passed `gh attestation verify` with the `publish-cli.yml` signer. The owner then ran `scripts/sign-mac-release --upload`, with every answer yes and both notarizations accepted. Finish release run 50292742381 found the app in the ZIP and the disk image to be GitHub's build plus the signature, and published after the owner's approval.
+- **After publishing:** `releases/latest/download/DiskUse16x.dmg` gives the disk image the owner signed, byte for byte, and it and the ZIP pass `gh attestation verify` with the `finish-release.yml` signer. The tap's cask and both formulas, and crates.io, have 1.0.1. `curl -fsSL https://16xlabs.com/du16x | sh`, with an empty home folder, installed 1.0.1. On the owner's Mac, `brew upgrade --cask diskuse16x` updated the app from 1.0.0 to 1.0.1. It hasn't been opened yet, so the first owner check stays open.
 
 ### Owner checks
 
