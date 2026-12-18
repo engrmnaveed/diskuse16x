@@ -8,7 +8,7 @@ Every DiskUse16x screen named here was recorded by capture.py from the real CLI.
 its files, the `df` lines and the error line are made up for the story.
 """
 
-INSTALL = "curl -fsSL https://16x-io.space/du16x | sh"
+INSTALL = "curl -fsSL https://16xlabs.com/du16x | sh"
 REPO = "github.com/engrmnaveed/diskuse16x"
 
 WHITE, TEXT, MUTED = 0xF4FAFD, 0xD9E6EE, 0x8FA6B5

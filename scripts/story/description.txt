@@ -7,7 +7,7 @@ It's 2:14 in the morning, the shop's checkout is failing, and the server's disk 
 This is the story of that night, and a complete walkthrough of DiskUse16x, a free and open source command-line tool for macOS and Linux. You scan once, see the biggest folders first, walk into them with the arrow keys, and move what you don't need to the Trash, with a way back.
 
 Install it:
-curl -fsSL https://16x-io.space/du16x | sh
+curl -fsSL https://16xlabs.com/du16x | sh
 
 Source code, other ways to install, and the full guide:
 https://github.com/engrmnaveed/diskuse16x
