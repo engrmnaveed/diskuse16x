@@ -2,7 +2,7 @@ TITLE
 The night the disk filled up: find what's using your disk from the terminal (du16x)
 
 DESCRIPTION
-It's 2:14 in the morning, the shop's checkout is failing, and the server's disk is full. But full of what?
+It's past two in the morning, the shop's checkout is failing, and the server's disk is full. But full of what?
 
 This is the story of that night, and a complete walkthrough of DiskUse16x, a free and open source command-line tool for macOS and Linux. You scan once, see the biggest folders first, walk into them with the arrow keys, and move what you don't need to the Trash, with a way back.
 
