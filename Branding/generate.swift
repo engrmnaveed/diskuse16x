@@ -159,6 +159,50 @@ private func drawSocialPreview(_ context: CGContext) {
     drawText("FREE AND OPEN SOURCE  ·  16X BRAINS", size: 23, weight: .semibold, color: 0x76F9E0, at: CGPoint(x: 452, y: 174), in: context)
 }
 
+/// The README's download button, three times the size it's shown at. It reads on GitHub's
+/// light and dark backgrounds.
+private func drawDownloadButton(_ context: CGContext) {
+    let outline = CGPath(
+        roundedRect: CGRect(x: 3, y: 3, width: 1074, height: 234), cornerWidth: 54, cornerHeight: 54, transform: nil
+    )
+    context.saveGState()
+    context.addPath(outline)
+    context.clip()
+    gradient(
+        context, from: 0x7DFFE5, to: 0x33D6B6,
+        start: CGPoint(x: 540, y: 240), end: CGPoint(x: 540, y: 0)
+    )
+    context.restoreGState()
+    context.addPath(outline)
+    context.setStrokeColor(color(0x086958, alpha: 0.55))
+    context.setLineWidth(5)
+    context.strokePath()
+
+    context.saveGState()
+    context.translateBy(x: 20, y: 14)
+    drawIcon(context, size: 212)
+    context.restoreGState()
+
+    drawText("Download for Mac", size: 72, weight: .bold, color: 0x0A1729, at: CGPoint(x: 246, y: 124), in: context)
+    drawText("DiskUse16x.dmg  ·  macOS 14 or later", size: 35, weight: .semibold, color: 0x0A4A41, at: CGPoint(x: 250, y: 62), in: context)
+
+    // An arrow into a tray.
+    context.setStrokeColor(color(0x0A1729))
+    context.setLineWidth(14)
+    context.setLineCap(.round)
+    context.setLineJoin(.round)
+    context.move(to: CGPoint(x: 974, y: 172))
+    context.addLine(to: CGPoint(x: 974, y: 96))
+    context.move(to: CGPoint(x: 942, y: 126))
+    context.addLine(to: CGPoint(x: 974, y: 94))
+    context.addLine(to: CGPoint(x: 1006, y: 126))
+    context.move(to: CGPoint(x: 922, y: 92))
+    context.addLine(to: CGPoint(x: 922, y: 64))
+    context.addLine(to: CGPoint(x: 1026, y: 64))
+    context.addLine(to: CGPoint(x: 1026, y: 92))
+    context.strokePath()
+}
+
 private func writePNG(
     width: Int, height: Int, to destination: URL, draw: (CGContext) -> Void
 ) throws {
@@ -208,6 +252,7 @@ private func buildAssets(in directory: URL) throws {
 
     try writePNG(width: 1200, height: 320, to: directory.appendingPathComponent("Lockup.png"), draw: drawLockup)
     try writePNG(width: 1280, height: 640, to: directory.appendingPathComponent("SocialPreview.png"), draw: drawSocialPreview)
+    try writePNG(width: 1080, height: 240, to: directory.appendingPathComponent("DownloadMac.png"), draw: drawDownloadButton)
 }
 
 try buildAssets(in: URL(fileURLWithPath: #filePath).deletingLastPathComponent())
