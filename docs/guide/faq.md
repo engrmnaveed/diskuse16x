@@ -10,7 +10,9 @@ Besides that, it writes only files you ask for: a saved scan or report, and in P
 
 ## macOS says it can't verify the app
 
-DiskUse16x is free and isn't notarized by Apple, so when you install it with Homebrew or the ZIP, macOS asks you to approve it once. Click **Done** in the warning, not **Move to Trash**. Then open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway**. [Allow the first launch](../install.md#allow-the-first-launch) has every step, including what to do if **Open Anyway** isn't there. The [one-command installer](../install.md#install-with-one-command) skips this step.
+You have version 1.0.0 or earlier. From 1.0.1, Apple notarizes DiskUse16x, and it opens like any app you download. Click **Done** in the warning, then install the newest version from the [disk image](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg), or the way you [installed it before](../install.md#update-diskuse16x).
+
+If macOS only asks whether you want to open an app downloaded from the internet, click **Open**. It asks once.
 
 ## Some folders say "Protected"
 
@@ -24,7 +26,7 @@ To include them on a Mac, give DiskUse16x **Full Disk Access**:
 
 For the terminal, give Full Disk Access to the terminal app you use, such as Terminal.
 
-A few system folders stay protected even then, and on Linux, other users' folders need administrator access. DiskUse16x still lists them, so you know what the totals leave out. If protected folders come back after an update, turn **DiskUse16x** off and on again in Full Disk Access. [Full Disk Access](../install.md#full-disk-access) has more.
+A few system folders stay protected even then, and on Linux, other users' folders need administrator access. DiskUse16x still lists them, so you know what the totals leave out. If protected folders come back after you update from 1.0.0 or earlier, turn **DiskUse16x** off and on again in Full Disk Access. [Full Disk Access](../install.md#full-disk-access) has more.
 
 ## Why don't the sizes match Finder?
 
@@ -68,8 +70,8 @@ It's the same app with a new name. Space 16X became DiskUse16x in version 1.0, a
 
 DiskUse16x never checks for updates by itself. In the Mac app, choose **Help → Check for Updates…** to open the newest release's page in your browser.
 
-- **Mac app:** run the one-command installer again, or `brew upgrade --cask diskuse16x` if you installed with Homebrew. Otherwise, download the new ZIP and replace the app in Applications. macOS may ask you to approve the first launch again.
-- **Terminal:** run the one-line installer again. If you installed with Homebrew, run `brew upgrade du16x`.
+- **Mac app:** download the new [DiskUse16x.dmg](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg) and drag the app onto **Applications** again, or run `brew upgrade --cask diskuse16x` if you installed with Homebrew.
+- **Terminal:** run the install line again. If you installed with Homebrew, run `brew upgrade du16x`.
 
 [Update DiskUse16x](../install.md#update-diskuse16x) has every way.
 

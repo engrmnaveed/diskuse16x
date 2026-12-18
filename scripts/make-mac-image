@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Makes the disk image people download: DiskUse16x.app and a link to Applications to drag it
+# to. The image itself is unsigned. scripts/sign-mac-release signs and notarizes it, and CI
+# runs this on an unsigned app to check that it still works.
+#
+#   scripts/make-mac-image APP IMAGE
+#
+# Every release's image has the same name, DiskUse16x.dmg, so one address always gives the
+# newest: https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg
+set -euo pipefail
+
+if [[ "$(uname -s)" != Darwin || "$#" != 2 || ! -d "$1" || "$2" != *.dmg || -e "$2" ]]; then
+    echo "Usage on macOS: $0 APP IMAGE.dmg (a new file)" >&2
+    exit 2
+fi
+work="$(mktemp -d "${TMPDIR:-/tmp}/diskuse16x-image.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+ditto --norsrc --noextattr --noacl "$1" "$work/DiskUse16x.app"
+ln -s /Applications "$work/Applications"
+# APFS and UDZO (read-only, zlib) are written out so a new default in hdiutil changes nothing.
+hdiutil create -quiet -volname DiskUse16x -srcfolder "$work" -fs APFS -format UDZO "$2"
+hdiutil verify -quiet "$2"

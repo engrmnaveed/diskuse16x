@@ -2,34 +2,32 @@
 
 ## Install the CLI from a release
 
-In Bash, Zsh, or a POSIX shell, paste either one-liner.
+Paste either line into your terminal:
 
 ```sh
-diskuse16x_path=$(curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
 ```
 
 ```sh
-diskuse16x_path=$(wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
 ```
 
-The one-liners run the `install.sh` that the latest release publishes, so the installer always matches that release's archives. Each release attests it with GitHub build provenance. To review it first, download it from the URL above, read it, check it with `gh attestation verify install.sh` as [Verify a release archive](#verify-a-release-archive) shows, and run `sh install.sh`.
+Then open a new terminal window and run `du16x`, or `diskuse16x`, its full name. To use it in the same window, see [Update the current window's PATH](#update-the-current-windows-path).
 
-Run `diskuse16x --version` or open the explorer with `diskuse16x`, or with its short name `du16x`, which the installer puts beside it. The installer checks the archive's SHA-256 digest and installs to `$HOME/.local/share/diskuse16x/bin`. It sets up your shell's startup file when needed, and the one-liner updates the current shell's PATH. Use curl or GNU Wget for the asset download. On a BusyBox-only image, install curl or use the manual archive instructions.
+The lines run the `install.sh` that the latest release publishes, so the installer always matches that release's archives. Each release attests it with GitHub build provenance. To review it first, download it from the URL above, read it, check it with `gh attestation verify install.sh` as [Verify a release archive](#verify-a-release-archive) shows, and run `sh install.sh`. Add `--proto '=https' --tlsv1.2` to curl if you want it to refuse anything but HTTPS with TLS 1.2 or later.
+
+The installer checks the archive's SHA-256 digest, installs to `$HOME/.local/share/diskuse16x/bin` without `sudo`, and sets up your shell's startup file when needed. Use curl or GNU Wget for the asset download. On a BusyBox-only image, install curl or use the manual archive instructions.
 
 Prefer a package manager? Use [Homebrew](#install-the-cli-with-homebrew) on macOS or Linux, or a [.deb or .rpm package](#install-a-linux-package) on Linux.
 
-Pass `--version 1.0.0` after `--shell-path` to select a published version from 1.0.0 on. Releases before 1.0 were named Space 16X: install one of them with the `install.sh` attached to that release. Use `--bin-dir PATH` to choose another directory or `--repo OWNER/REPO` for a public mirror with the same asset names. [GitHub Releases](https://github.com/engrmnaveed/diskuse16x/releases)
+To pass options, end the line with `| sh -s --` and the options. For example, `| sh -s -- --version 1.0.1` selects a published version, from 1.0.0 on. Releases before 1.0 were named Space 16X: install one of them with the `install.sh` attached to that release. Use `--bin-dir PATH` to choose another directory or `--repo OWNER/REPO` for a public mirror with the same asset names. [GitHub Releases](https://github.com/engrmnaveed/diskuse16x/releases)
 
 ## Uninstall the managed CLI
 
-Paste either line to remove the executable, installer files, and shell startup entries created by the installer. The command updates PATH in the current shell. It preserves pre-existing PATH entries and manually installed executables.
+Paste this line to remove the executable, installer files, and shell startup entries created by the installer. It preserves pre-existing PATH entries and manually installed executables.
 
 ```sh
-diskuse16x_path=$(curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --uninstall --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
-```
-
-```sh
-diskuse16x_path=$(wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --uninstall --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --uninstall
 ```
 
 ## Install DiskUse16x Pro
@@ -37,21 +35,27 @@ diskuse16x_path=$(wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/l
 DiskUse16x comes in two free editions. Basic, which the commands above install, is the lightweight default. Pro adds more analysis, starting with `diskuse16x diff`, which compares two scans. Both install the same `diskuse16x` command in the same place, so installing one edition replaces the other. Add `--pro` to the installer:
 
 ```sh
-diskuse16x_path=$(curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --pro --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --pro
 ```
+
+`diskuse16x --version` ends with `(pro)` in the Pro edition. Run the Basic line again to switch back. `--uninstall` removes either edition. In Basic, a Pro command such as `diskuse16x diff` prints a one-line hint to install Pro and exits with code 1. Releases from 0.6.0 publish `diskuse16x-pro-<target>.tar.gz` beside each Basic archive, built from the same tag. The [Pro CLI reference](cli-pro.md) documents Pro's commands. In the Mac app, Pro features are part of the one app: turn them on in **Settings → Pro features**.
+
+<a id="fish-shell"></a>
+
+## Update the current window's PATH
+
+A command piped to `sh` can't change the window you run it from, so the lines above ask you to open a new one. These longer lines update the current window too. `--shell-path` makes the installer print the new PATH. Add `--pro` or `--uninstall` before it when you need them, and use `wget -qO-` in place of `curl -fsSL` if you prefer.
+
+In Bash or Zsh:
 
 ```sh
-diskuse16x_path=$(wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --pro --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+diskuse16x_path=$(curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
 ```
 
-`diskuse16x --version` ends with `(pro)` in the Pro edition. Run the Basic one-liner again to switch back. `--uninstall` removes either edition. In Basic, a Pro command such as `diskuse16x diff` prints a one-line hint to install Pro and exits with code 1. Releases from 0.6.0 publish `diskuse16x-pro-<target>.tar.gz` beside each Basic archive, built from the same tag. The [Pro CLI reference](cli-pro.md) documents Pro's commands. In the Mac app, Pro features are part of the one app: turn them on in **Settings → Pro features**.
-
-## Fish shell
-
-Use Fish's list syntax to apply PATH immediately. Add `--uninstall` before `--shell-path` to remove the installation. The download can also use `wget -qO-`.
+In Fish:
 
 ```fish
-set -l diskuse16x_path (curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path); and test -n "$diskuse16x_path"; and set -gx PATH (string split : -- "$diskuse16x_path")
+set -l diskuse16x_path (curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path); and test -n "$diskuse16x_path"; and set -gx PATH (string split : -- "$diskuse16x_path")
 ```
 
 ### Candidate CLI targets
@@ -184,21 +188,15 @@ The app in `dist` is built for the current Mac and ad hoc signed for local devel
 
 ## Install the Mac app
 
-Releases from 0.2.2 publish a universal Mac app for Apple silicon and Intel on macOS 14 or later. The app is ad hoc signed and is not notarized by Apple, because the project doesn't use a paid Apple Developer account. The one-command installer is the easiest way in. With Homebrew or the ZIP, macOS blocks the first launch until you allow it once.
+Releases from 0.2.2 publish a universal Mac app for Apple silicon and Intel on macOS 14 or later. From 1.0.1, the app is signed with the project's Developer ID and notarized by Apple, so it opens like any app you download. The disk image is the easiest way in. To install the command-line tool, see [Install the CLI from a release](#install-the-cli-from-a-release): it's separate from the app.
 
-### Install with one command
+### Install from the disk image
 
-From 1.0.0, paste this into Terminal:
+1. Download **[DiskUse16x.dmg](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg)**. This link always gives the newest release.
+2. Open it, and drag **DiskUse16x** onto **Applications**.
+3. Open DiskUse16x from Applications, then eject the disk image in Finder.
 
-```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --app
-```
-
-It downloads the newest release's app ZIP, checks its SHA-256 checksum and the app's signature, and installs **DiskUse16x.app** into the Applications folder in your home folder, `~/Applications`, without an admin password. Spotlight and Launchpad find it there. If an earlier copy is in that folder, it replaces it. Quit DiskUse16x first.
-
-The app opens on its first launch without the **Open Anyway** step. macOS checks apps that carry the quarantine flag that browsers add to downloads, and curl doesn't add it. Tested with the published 1.0.0 on macOS 27.2, and with a 1.0 build on macOS 14.6: macOS's own assessment rejects the ad hoc app, and the installed copy still opens. This skips that one-time check on purpose, as the `xattr` command under [Allow the first launch](#allow-the-first-launch) does. The installer checks the checksum and signature instead, and `gh attestation verify` can confirm that the ZIP came from this project's release workflow, as [Install the release ZIP](#install-the-release-zip) shows.
-
-Run the same command to update the app. Add `--version 1.0.0` after `--app` for a particular release. Remove the app with `--uninstall --app` in place of `--app`. Your settings and saved scans stay.
+To update, do the same with the new disk image, and choose **Replace** when Finder asks. Quit DiskUse16x first.
 
 ### Install with Homebrew
 
@@ -218,38 +216,44 @@ brew install --cask engrmnaveed/tap/diskuse16x
 
 Upgrade with `brew upgrade --cask diskuse16x`. Remove the app with `brew uninstall --cask diskuse16x`. Add `--zap` to that command to also remove its preferences and saved window state.
 
+### Install with one command
+
+To install the app without leaving Terminal, paste this:
+
+```sh
+curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --app
+```
+
+It downloads the newest release's app ZIP, checks its SHA-256 checksum and the app's signature, and installs **DiskUse16x.app** into the Applications folder in your home folder, `~/Applications`, without an admin password. Spotlight and Launchpad find it there. If an earlier copy is in that folder, it replaces it. Quit DiskUse16x first.
+
+The app opens straight away. curl doesn't add the quarantine flag that browsers add to downloads, so macOS doesn't ask about it. `gh attestation verify` can confirm that the ZIP came from this project's release workflow, as [Verify the Mac app](#verify-the-mac-app) shows.
+
+Run the same command to update the app. Add `--version 1.0.1` after `--app` for a particular release. Remove the app with `--uninstall --app` in place of `--app`. Your settings and saved scans stay.
+
 ### Install the release ZIP
 
-Download `diskuse16x-<version>-macos-universal.zip` and its `.sha256` file from the [releases page](https://github.com/engrmnaveed/diskuse16x/releases). Verify the archive and expand it from the download directory. The commands below use version 1.0.0 as an example.
+Homebrew and the one-command installer use `diskuse16x-<version>-macos-universal.zip` from the [releases page](https://github.com/engrmnaveed/diskuse16x/releases). To install it yourself, download and expand it, and move **DiskUse16x.app** to Applications in Finder.
+
+### Verify the Mac app
+
+macOS checks the signature and Apple's notarization when you open the app. To check that a download came from this project's release workflow too, use its `.sha256` file and the [GitHub CLI](https://cli.github.com/) in the download directory:
 
 ```sh
-shasum -a 256 -c diskuse16x-1.0.0-macos-universal.zip.sha256
-gh attestation verify diskuse16x-1.0.0-macos-universal.zip \
+shasum -a 256 -c DiskUse16x.dmg.sha256
+gh attestation verify DiskUse16x.dmg \
   --repo engrmnaveed/diskuse16x \
-  --signer-workflow engrmnaveed/diskuse16x/.github/workflows/publish-cli.yml
-ditto -x -k diskuse16x-1.0.0-macos-universal.zip .
+  --signer-workflow engrmnaveed/diskuse16x/.github/workflows/finish-release.yml
 ```
 
-Move **DiskUse16x.app** to Applications in Finder.
+The same commands work for the ZIP with its own name. GitHub builds the app from the release tag, and the maintainer signs that build. The attestation is made only after the release workflow has checked that nothing but the signature was added. For 1.0.0, which has only the ZIP, use `publish-cli.yml` as the signer workflow.
 
-### Allow the first launch
+<a id="allow-the-first-launch"></a>
 
-With Homebrew or the release ZIP, macOS blocks the first launch because the app isn't notarized by Apple. The [one-command installer](#install-with-one-command) avoids this step. The project doesn't use a paid Apple Developer account. To check a download yourself, use the SHA-256 file and `gh attestation verify` as shown above. You only need to approve the app once.
+### Open the app the first time
 
-1. Open DiskUse16x. macOS says it can't verify that the app is free of malware. Click **Done**. Don't click **Move to Trash**, which deletes the app.
-2. Open **System Settings → Privacy & Security**.
-3. Scroll to **Security**. Below **Allow applications from**, click **Open Anyway** next to the message about DiskUse16x.
-4. Enter your password or use Touch ID, then click **Open Anyway** in the dialog that follows.
+With the disk image, Homebrew or the ZIP, macOS may ask once whether you want to open an app downloaded from the internet. Click **Open**.
 
-After that, the app opens normally.
-
-**If Open Anyway isn't there:** the button appears only after you try to open the app, and for about an hour after that. Open DiskUse16x again, click **Done**, and return to Privacy & Security. If the app went to the Trash, reinstall it with `brew reinstall --cask diskuse16x` or download the ZIP again.
-
-To skip the prompt entirely, remove the quarantine attribute from a copy you have verified.
-
-```sh
-xattr -dr com.apple.quarantine "/Applications/DiskUse16x.app"
-```
+**If macOS says it can't verify the app,** you have version 1.0.0 or earlier, which Apple didn't notarize. Click **Done**, then [update DiskUse16x](#update-diskuse16x) to the newest release.
 
 ### Full Disk Access
 
@@ -263,7 +267,7 @@ For the CLI, give Full Disk Access to the terminal app you run it from, such as 
 
 Some folders remain protected even with Full Disk Access. System Integrity Protection guards parts of the system, and some folders are readable only by root. Both apps list these items so the totals stay accurate about what they exclude.
 
-Because the app is ad hoc signed rather than notarized, macOS may stop applying the setting after an update. If protected folders reappear after you upgrade, turn **DiskUse16x** off and on again in Full Disk Access.
+macOS ties the setting to the app's signature, which changed once, in 1.0.1. After you update from 1.0.0 or earlier, turn **DiskUse16x** off and on again in Full Disk Access. If protected folders still come back, remove it from the list with **−** and add it again with **+**.
 
 ## Update DiskUse16x
 
@@ -272,11 +276,12 @@ DiskUse16x never checks for updates on its own, and the app never connects to th
 - **CLI from the installer:** run the [one-liner](#install-the-cli-from-a-release) again, with `--pro` for Pro. It replaces the command with the newest release.
 - **CLI from Homebrew:** run `brew upgrade du16x`, or `brew upgrade du16x-pro` for Pro.
 - **Linux package:** download the new release's package and install it the same way, as [Install a Linux package](#install-a-linux-package) shows.
-- **Mac app from the one-command installer:** run [the same command](#install-with-one-command) again.
+- **Mac app from the disk image:** download the [new one](#install-from-the-disk-image) and drag **DiskUse16x** onto **Applications** again.
 - **Mac app from Homebrew:** run `brew upgrade --cask diskuse16x`.
-- **Mac app from the ZIP:** quit DiskUse16x, then download, verify and expand the new ZIP as in [Install the release ZIP](#install-the-release-zip), and drag the new **DiskUse16x.app** into Applications to replace the old one.
+- **Mac app from the one-command installer:** run [the same command](#install-with-one-command) again. It keeps the app in `~/Applications`, the Applications folder in your home folder, while the disk image puts it in the Mac's main Applications folder. If you switch, move the old copy to the Trash, so you don't keep two.
+- **Mac app from the ZIP:** expand the new ZIP and drag the new **DiskUse16x.app** into Applications to replace the old one.
 
-With Homebrew or the ZIP, the new app is a new download that isn't notarized, so macOS may ask you to [allow the first launch](#allow-the-first-launch) again. If protected folders come back after an update, turn **DiskUse16x** off and on again in [Full Disk Access](#full-disk-access).
+Updating the Mac app from 1.0.0 or earlier changes its signature. If you use [Full Disk Access](#full-disk-access), turn **DiskUse16x** off and on again there once.
 
 ## Upgrading from Space 16X
 
@@ -284,7 +289,7 @@ DiskUse16x was called Space 16X before 1.0. Upgrading the usual way moves you to
 
 - **CLI from the installer:** run the new [one-liner](#install-the-cli-from-a-release). It installs `diskuse16x` and `du16x`, then removes the `space16x` command that the earlier installer added, with its shell setup. If you chose a folder with `--bin-dir`, the new commands go there. An executable you replaced yourself stays.
 - **Homebrew:** `brew upgrade` moves the `space16x` cask to `diskuse16x`, which replaces **Space 16X.app** with **DiskUse16x.app**.
-- **The release ZIP:** install **DiskUse16x.app** as usual, then move **Space 16X.app** from Applications to the Trash.
+- **The app from a ZIP:** install **DiskUse16x.app** as usual, then move **Space 16X.app** from Applications to the Trash.
 - **Your settings and saved scans:** on its first launch, the app copies Space 16X's settings, such as **Pro features**, excludes and the menu-bar monitor. The app and the CLI keep using a scan history that Space 16X saved, and both open its exports. `SPACE16X_READ_ONLY` still works when `DISKUSE16X_READ_ONLY` isn't set.
 - **Full Disk Access:** macOS sees a new app, so turn on **DiskUse16x** in [Full Disk Access](#full-disk-access) and turn off **Space 16X**, or remove it from the list.
 

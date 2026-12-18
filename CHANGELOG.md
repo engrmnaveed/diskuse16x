@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
 
-- Sign the Mac app with the project's Developer ID and have Apple notarize it. It opens like any app you download, without the **Open Anyway** step, whether you install it with Homebrew, the ZIP or `install.sh --app`, and from now on updates keep its Full Disk Access setting. After updating from 1.0.0, turn DiskUse16x off and on again in Full Disk Access once, because macOS sees the new signature. The Homebrew cask drops its first-launch caveats. GitHub still builds the app from the release tag, and the maintainer signs that build on their own Mac. Before a release is published, its workflow checks that nothing but the signature was added, then attests the ZIP. To verify it with `gh attestation verify`, use `finish-release.yml` as the signer workflow instead of `publish-cli.yml`.
+The Mac app is now signed with the project's Developer ID and notarized by Apple, and installs from a disk image.
+
+- Install the Mac app from a disk image: download [DiskUse16x.dmg](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg), open it, and drag **DiskUse16x** to **Applications**. Homebrew, the ZIP and `install.sh --app` work as before.
+- Open the Mac app without the **Open Anyway** step, however you install it. After a Homebrew or browser download, macOS may ask once whether you want to open an app downloaded from the internet: click **Open**. The Homebrew cask drops its first-launch caveats.
+- **If you use Full Disk Access,** turn DiskUse16x off and on again there once after updating from 1.0.0. macOS ties the setting to the app's signature, which is new in this version and stays the same in later ones.
+- GitHub still builds the app from the release tag, and the maintainer signs that build on their own Mac. Before a release is published, its workflow checks that nothing but the signature was added, then attests the disk image and the ZIP. To verify either with `gh attestation verify`, use `finish-release.yml` as the signer workflow instead of `publish-cli.yml`, as [Verify the Mac app](https://github.com/engrmnaveed/diskuse16x/blob/main/docs/install.md#verify-the-mac-app) shows.
+- Install the CLI with one short line, `curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh`. The installer then says how to start: open a new terminal window and run `du16x`. The earlier, longer command still works.
 - Update serde_json to 1.0.157 and serde to 1.0.230. serde_json 1.0.154 has three advisories (RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659), and serde 1.0.229 was yanked. DiskUse16x wasn't exposed: the CLI parses JSON with serde_json only to read Pro's own scan-history index, into a fixed record type, and none of the affected paths are involved.
 
 ## 1.0.0

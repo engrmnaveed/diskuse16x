@@ -31,40 +31,27 @@
 
 ### Mac app
 
-For macOS 14 or later, on Apple silicon or Intel. Paste this into Terminal:
+For macOS 14 or later, on Apple silicon or Intel.
 
-```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --app
-```
+**[Download DiskUse16x.dmg](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg)**, open it, and drag **DiskUse16x** to **Applications**. It's signed and notarized by Apple. The first time, macOS may ask whether you want to open an app downloaded from the internet: click **Open**.
 
-It checks the download, puts **DiskUse16x** in the Applications folder in your home folder, and the app opens on its first launch without the **Open Anyway** step. Run the same command again to update.
-
-<details>
-<summary><b>Other ways:</b> Homebrew or the ZIP download</summary>
-
-&nbsp;
-
-With Homebrew, trust the project's tap once, then install the app:
+Or use Homebrew:
 
 ```sh
 brew tap engrmnaveed/tap && brew trust engrmnaveed/tap && brew install --cask engrmnaveed/tap/diskuse16x
 ```
 
-Or download `diskuse16x-<version>-macos-universal.zip` from the [latest release](https://github.com/engrmnaveed/diskuse16x/releases/latest), expand it, and move **DiskUse16x.app** to Applications.
-
-With Homebrew or the ZIP, macOS asks you to [allow the first launch](docs/install.md#allow-the-first-launch) once: click **Done** in the warning, not **Move to Trash**, then **Open Anyway** in **System Settings → Privacy & Security**.
-
-</details>
+The [installation guide](docs/install.md#install-the-mac-app) has more ways, and shows how to update.
 
 ### Terminal (macOS and Linux)
 
-For macOS 14 or later, and Linux on x86-64 or ARM64. Paste this into Bash or Zsh. It needs no `sudo`:
+The command-line tool is a separate install, for macOS 14 or later and Linux on x86-64 or ARM64. It needs no `sudo`:
 
 ```sh
-diskuse16x_path=$(curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
 ```
 
-Then run `diskuse16x`, or its short name `du16x`, to explore the folder you're in.
+Open a new terminal window, then run `du16x` to explore the folder you're in. `diskuse16x` is the same command's full name.
 
 <details>
 <summary><b>Other ways:</b> Homebrew, Debian and Ubuntu, Fedora, Cargo, or wget</summary>
@@ -98,7 +85,7 @@ cargo install diskuse16x
 **wget** instead of curl:
 
 ```sh
-diskuse16x_path=$(wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --shell-path) && [ -n "$diskuse16x_path" ] && export PATH="$diskuse16x_path" && unset diskuse16x_path
+wget -qO- https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
 ```
 
 ARM64 packages, Fish, version pinning and checksums are in the [installation guide](docs/install.md#install-a-linux-package).
@@ -108,7 +95,7 @@ ARM64 packages, Fish, version pinning and checksums are in the [installation gui
 ### Pro is free too
 
 - **Mac app:** turn on **Settings → Pro features**. It's the same app, so there's nothing else to install.
-- **Terminal:** add `--pro` after `sh -s --` in the install command. With Homebrew, install `du16x-pro`, and with Cargo, add `--features pro`.
+- **Terminal:** end the install command with `| sh -s -- --pro` instead of `| sh`. With Homebrew, install `du16x-pro`, and with Cargo, add `--features pro`.
 
 The [installation guide](docs/install.md) also covers updating, uninstalling, verifying downloads, and [Full Disk Access](docs/install.md#full-disk-access), which lets DiskUse16x see folders macOS protects.
 

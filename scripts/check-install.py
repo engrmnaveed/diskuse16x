@@ -233,6 +233,11 @@ def check_editions(platform):
         installed = root / "home/.local/share/diskuse16x/bin/diskuse16x"
         result = run(root, env)
         assert result.returncode == 0 and installed.read_bytes() == BINARY, result.stderr
+        # Piped to sh on its own, it can't change the caller's PATH, so it says how to start.
+        assert not result.stdout and "Open a new terminal window and run du16x" in result.stderr, result.stderr
+        assert f"run {installed.parent}/du16x" in result.stderr, result.stderr
+        result = run(root, env | {"PATH": f"{installed.parent}:{env['PATH']}"})
+        assert result.returncode == 0 and result.stderr.endswith("Run du16x to start.\n"), result.stderr
 
         pro_asset = f"diskuse16x-pro-{platform['target']}.tar.gz"
         pro_env = env | {"TEST_ASSET": pro_asset, "TEST_URL": env["TEST_URL"].replace(archive.name, pro_asset)}
@@ -276,6 +281,7 @@ def accept(root, platform, version=None):
     assert os.readlink(bin_dir / "du16x") == "diskuse16x"
     assert not list(bin_dir.glob(".diskuse16x-install.*"))
     assert result.stdout.strip() == f"{bin_dir}:{env['PATH']}"
+    assert "to start" not in result.stderr, result.stderr
     assert "DiskUse16x installer" in (root / "home/.bashrc").read_text()
     return env, archive, checksum, args, installed
 

@@ -4,16 +4,18 @@
 #
 #   scripts/sign-mac-release            a test run from a clean checkout; uploads nothing
 #   scripts/sign-mac-release --upload   a release: from the vX.Y.Z tag, signs the app that
-#                                       GitHub Actions built from it, then uploads the ZIP to
-#                                       that version's draft release
+#                                       GitHub Actions built from it, then uploads the ZIP and
+#                                       the disk image to that version's draft release
 #
 # A release never signs a local build: Finish release publishes the app only when it's
 # GitHub's own build plus the signature. A test run builds the app here.
 #
 # It signs the app with the Developer ID Application identity of the team in
 # signing.local.env, with the hardened runtime and a secure timestamp. It sends it to Apple's
-# notary service with the notarytool keychain profile named there, staples the ticket, packs
-# the ZIP users download, and checks that ZIP as Homebrew unpacks it, against the build it
+# notary service with the notarytool keychain profile named there, staples the ticket, and
+# packs the ZIP that Homebrew and install.sh --app use. From the stapled app it makes the disk
+# image people download, signs it, has Apple notarize that too, and staples it. It checks the
+# ZIP as Homebrew unpacks it and the app on the mounted image, both against the build it
 # signed. It asks before it downloads, before it sends anything to Apple and before it
 # uploads.
 #
@@ -47,6 +49,31 @@ confirm() {
     local reply=""
     read -r -p "$1 Type yes to go on: " reply || true
     [[ "$reply" == yes ]]
+}
+# Sends FILE to Apple's notary service and waits for the answer. QUESTION is what it prints
+# with yes or no, and NAME names its private files. Stops unless Apple accepts it.
+notarize() {
+    local question="$1" name="$2" file="$3" outcome submission notary_log
+    say "Waiting for Apple's notary service. This usually takes a few minutes."
+    xcrun notarytool submit "$file" --keychain-profile "$profile" \
+        --wait --timeout 30m --output-format json > "$stage/$name.json" 2>> "$log" < /dev/null || true
+    cat "$stage/$name.json" >> "$log" 2> /dev/null || true
+    outcome="$(plutil -extract status raw "$stage/$name.json" 2> /dev/null || true)"
+    submission="$(plutil -extract id raw "$stage/$name.json" 2> /dev/null || true)"
+    if [[ -n "$submission" ]]; then
+        notary_log="$log_dir/du16x-notary-$name-$version-$(date +%Y%m%d-%H%M%S).json"
+        (umask 077 && xcrun notarytool log "$submission" --keychain-profile "$profile" "$notary_log" >> "$log" 2>&1) || true
+    fi
+    if [[ "$outcome" != Accepted ]]; then
+        say "$question: no"
+        if grep -qi 'agreement' "$log"; then
+            say "Apple says an agreement is waiting. Accept it on developer.apple.com, then run this again."
+        elif grep -qi 'not yet configured for notarization' "$log"; then
+            say "Apple says the team isn't set up for notarization yet."
+        fi
+        stop "Stopped."
+    fi
+    say "$question: yes"
 }
 trim() {
     local value="${1%$'\r'}"
@@ -96,6 +123,7 @@ done < "$settings"
 
 version="$(cat scripts/release-version)"
 zip_name="diskuse16x-$version-macos-universal.zip"
+image_name=DiskUse16x.dmg
 [[ -z "$(git status --porcelain)" ]] || stop "The checkout has uncommitted or untracked changes. Sign from a clean checkout."
 commit="$(git rev-parse HEAD)"
 if "$upload"; then
@@ -109,9 +137,13 @@ if "$upload"; then
     [[ "$remote" == "$commit" ]] || stop "GitHub's $tag isn't this commit. Push the tag, or fetch it again."
     [[ "$(gh release view "$tag" --json isDraft --jq .isDraft 2> /dev/null || true)" == true ]] ||
         stop "GitHub has no draft release $tag. Publish release makes it when the tag is pushed."
-    if gh release view "$tag" --json assets --jq '.assets[].name' 2> /dev/null | grep -qxF "$zip_name"; then
-        stop "The draft $tag already has $zip_name. Delete that asset from the draft to replace it."
-    fi
+    assets="$(gh release view "$tag" --json assets --jq '.assets[].name' 2> /dev/null)" ||
+        stop "GitHub didn't list the files of the draft $tag. Run this again."
+    for asset in "$zip_name" "$zip_name.sha256" "$image_name" "$image_name.sha256"; do
+        if grep -qxF "$asset" <<< "$assets"; then
+            stop "The draft $tag already has $asset. Delete the Mac app's ZIP, its disk image and their .sha256 files from the draft to replace them."
+        fi
+    done
     read -r build_id build_size < <(scripts/github-mac-build find "$tag" "$commit" 2> /dev/null) ||
         stop "Publish release has no Mac build for $tag. GitHub keeps builds for 90 days."
     say "Release run for DiskUse16x $version, from the tag $tag."
@@ -168,29 +200,9 @@ export DISKUSE16X_TEAM_ID="$team"
 scripts/check-mac-app --no-ticket --built "$built" "$signed" "$commit" || stop "The signed app failed a check."
 
 answer "Packed it for the notary service" ditto -c -k --keepParent "$signed" "$stage/submission.zip"
-confirm "Send DiskUse16x $version, commit ${commit:0:12}, to Apple's notary service now?" ||
+confirm "Send DiskUse16x $version, commit ${commit:0:12}, to Apple's notary service now, first the app and then its disk image?" ||
     stop "Nothing was sent to Apple."
-say "Waiting for Apple's notary service. This usually takes a few minutes."
-xcrun notarytool submit "$stage/submission.zip" --keychain-profile "$profile" \
-    --wait --timeout 30m --output-format json > "$stage/submission.json" 2>> "$log" < /dev/null || true
-cat "$stage/submission.json" >> "$log" 2> /dev/null || true
-status="$(plutil -extract status raw "$stage/submission.json" 2> /dev/null || true)"
-submission="$(plutil -extract id raw "$stage/submission.json" 2> /dev/null || true)"
-if [[ -n "$submission" ]]; then
-    notary_log="$log_dir/du16x-notary-$version-$(date +%Y%m%d-%H%M%S).json"
-    (umask 077 && xcrun notarytool log "$submission" --keychain-profile "$profile" "$notary_log" >> "$log" 2>&1) || true
-fi
-if [[ "$status" != Accepted ]]; then
-    say "Notarization accepted: no"
-    if grep -qi 'agreement' "$log"; then
-        say "Apple says an agreement is waiting. Accept it on developer.apple.com, then run this again."
-    elif grep -qi 'not yet configured for notarization' "$log"; then
-        say "Apple says the team isn't set up for notarization yet."
-    fi
-    stop "Stopped."
-fi
-say "Notarization accepted: yes"
-
+notarize "Notarization accepted" app "$stage/submission.zip"
 answer "Ticket stapled" xcrun stapler staple "$signed"
 if command -v syspolicy_check > /dev/null; then
     answer "Gatekeeper accepts it for distribution" syspolicy_check distribution "$signed"
@@ -203,12 +215,27 @@ answer "Packed $zip_name" ditto -c -k --norsrc --noextattr --noacl --keepParent 
 (cd "$stage" && shasum -a 256 "$zip_name" > "$zip_name.sha256")
 say "Checking the ZIP as users get it."
 scripts/check-mac-app --built "$built" "$stage/$zip_name" "$commit" || stop "The packed app failed a check."
-mv -f "$stage/$zip_name" "$stage/$zip_name.sha256" dist/
-say "The signed ZIP is dist/$zip_name."
+
+say "Making the disk image from the stapled app."
+image="$stage/$image_name"
+answer "Made $image_name" scripts/make-mac-image "$signed" "$image"
+say "Signing the disk image. If macOS asks to use your key again, choose Allow, not Always Allow."
+# No hardened runtime here: that is for code that runs.
+answer "Disk image signed" codesign --force --timestamp --identifier com.16xbrains.diskuse16x.dmg --sign "$identity" "$image"
+scripts/check-mac-app --no-ticket --built "$built" "$image" "$commit" || stop "The disk image failed a check."
+notarize "Disk image notarization accepted" image "$image"
+answer "Disk image ticket stapled" xcrun stapler staple "$image"
+(cd "$stage" && shasum -a 256 "$image_name" > "$image_name.sha256")
+say "Checking the disk image as users get it."
+scripts/check-mac-app --built "$built" "$image" "$commit" || stop "The finished disk image failed a check."
+
+mv -f "$stage/$zip_name" "$stage/$zip_name.sha256" "$image" "$image.sha256" dist/
+say "The signed ZIP is dist/$zip_name, and the disk image is dist/$image_name."
 
 if "$upload"; then
-    confirm "Upload it and its .sha256 file to the draft release $tag?" || stop "Nothing was uploaded."
-    answer "Uploaded to the draft release $tag" gh release upload "$tag" "dist/$zip_name" "dist/$zip_name.sha256"
+    confirm "Upload both and their .sha256 files to the draft release $tag?" || stop "Nothing was uploaded."
+    answer "Uploaded to the draft release $tag" gh release upload "$tag" \
+        "dist/$zip_name" "dist/$zip_name.sha256" "dist/$image_name" "dist/$image_name.sha256"
     say "Next: run Actions → Finish release on $tag."
 fi
 say "Done."

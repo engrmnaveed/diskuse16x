@@ -6,19 +6,24 @@
 # a team or a tool's output, so its lines can go into a public log or a chat. Exits 1 when
 # an answer is no.
 #
-#   scripts/check-mac-app [--no-ticket] [--built BUILT_APP] APP_OR_ZIP [COMMIT]
+#   scripts/check-mac-app [--no-ticket] [--built BUILT_APP] APP_ZIP_OR_DMG [COMMIT]
 #
 # Given the release ZIP, it first checks that the ZIP holds only DiskUse16x.app and no
 # AppleDouble files, which unzip would put inside the bundle, then unpacks it with unzip, as
 # Homebrew does, and checks the app in it.
+#
+# Given the disk image, it first checks the image's own signature and ticket, then mounts it
+# read-only and hidden, checks that it holds only the app and the link to Applications, and
+# checks the app on it. With --no-ticket, only the image's ticket is left out: the app on it
+# must always have its own.
 #
 # BUILT_APP is the unsigned build the app was signed from: for a release, the one GitHub
 # Actions made from the tag. With it, scripts/compare-mac-builds.py checks that the two are
 # the same apart from the signature.
 #
 # scripts/sign-mac-release runs it on the owner's Mac, on the signed app with --no-ticket
-# before notarization and on the packed ZIP after it. Finish release runs it in GitHub
-# Actions on the ZIP the owner uploaded. COMMIT is the commit the app must be built from.
+# before notarization and on the packed ZIP and the disk image after it. Finish release runs
+# it in GitHub Actions on the ZIP and the disk image the owner uploaded. COMMIT is the commit the app must be built from.
 # With DISKUSE16X_TEAM_ID set, as sign-mac-release sets it from signing.local.env, it also
 # checks the signing team.
 set -uo pipefail
@@ -39,7 +44,7 @@ while [[ "${1:-}" == --* ]]; do
     shift
 done
 if [[ "$(uname -s)" != Darwin || "$#" -lt 1 || "$#" -gt 2 ]]; then
-    echo "Usage on macOS: $0 [--no-ticket] [--built BUILT_APP] APP_OR_ZIP [COMMIT]" >&2
+    echo "Usage on macOS: $0 [--no-ticket] [--built BUILT_APP] APP_ZIP_OR_DMG [COMMIT]" >&2
     exit 2
 fi
 input="$1"
@@ -58,7 +63,48 @@ answer() {
     fi
 }
 
-if [[ -f "$input" && "$input" == *.zip ]]; then
+developer_id() { codesign --verify -R "=$developer_id_requirement" "$1"; }
+# These read what codesign -dvv said about the app or the image.
+signing_identifier() { grep -qx "Identifier=$1" <<< "$details"; }
+expected_team() { grep -qx "TeamIdentifier=$DISKUSE16X_TEAM_ID" <<< "$details"; }
+secure_timestamp() { grep -q '^Timestamp=' <<< "$details"; }
+
+if [[ -f "$input" && "$input" == *.dmg ]]; then
+    answer "The disk image is intact" hdiutil verify "$input"
+    [[ "$failed" == 0 ]] || exit 1
+    details="$(codesign -dvv "$input" 2>&1)"
+    answer "Disk image signature verifies" codesign --verify --strict "$input"
+    answer "Disk image signing identifier is $bundle_id.dmg" signing_identifier "$bundle_id.dmg"
+    answer "Disk image signed by a Developer ID Application identity" developer_id "$input"
+    if [[ -n "${DISKUSE16X_TEAM_ID:-}" ]]; then
+        answer "Disk image signed by the team in signing.local.env" expected_team
+    fi
+    answer "Disk image secure timestamp present" secure_timestamp
+    if "$ticket"; then
+        answer "Disk image notarization ticket stapled" xcrun stapler validate "$input"
+    fi
+    ticket=true
+    unpacked="$(mktemp -d "${TMPDIR:-/tmp}/diskuse16x-check.XXXXXX")"
+    mkdir "$unpacked/volume"
+    detach() { hdiutil detach -quiet "$unpacked/volume" || hdiutil detach -quiet -force "$unpacked/volume"; }
+    # Never delete through a volume that is still mounted: rm leaves a read-only one alone.
+    trap 'detach 2> /dev/null; rm -rf "$unpacked" 2> /dev/null' EXIT
+    only_the_app_and_link() {
+        [[ "$(ls -A "$unpacked/volume" | LC_ALL=C sort)" == $'Applications\nDiskUse16x.app' &&
+            "$(readlink "$unpacked/volume/Applications")" == /Applications ]]
+    }
+    if ! hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$unpacked/volume" "$input" > /dev/null 2>&1; then
+        echo "Mounted the disk image: no"
+        exit 1
+    fi
+    answer "The disk image holds only DiskUse16x.app and a link to Applications" only_the_app_and_link
+    # Copy the app off the image, as dragging it to Applications does, and check the copy.
+    ditto "$unpacked/volume/DiskUse16x.app" "$unpacked/DiskUse16x.app" > /dev/null 2>&1 ||
+        { echo "Copied the app from the disk image: no"; exit 1; }
+    detach
+    trap 'rm -rf "$unpacked"' EXIT
+    app="$unpacked/DiskUse16x.app"
+elif [[ -f "$input" && "$input" == *.zip ]]; then
     entries="$(zipinfo -1 "$input" 2> /dev/null)"
     only_the_app() {
         [[ -n "$entries" ]] && grep -qx 'DiskUse16x.app/Contents/Info.plist' <<< "$entries" &&
@@ -78,7 +124,7 @@ if [[ -f "$input" && "$input" == *.zip ]]; then
 elif [[ -d "$input" ]]; then
     app="$(cd "$input" && pwd)"
 else
-    echo "No app or ZIP at $input." >&2
+    echo "No app, ZIP or disk image at $input." >&2
     exit 2
 fi
 plist="$app/Contents/Info.plist"
@@ -94,11 +140,7 @@ universal() {
     xcrun lipo "$app/Contents/MacOS/DiskUse16x" -verify_arch arm64 &&
         xcrun lipo "$app/Contents/MacOS/DiskUse16x" -verify_arch x86_64
 }
-signing_identifier() { grep -qx "Identifier=$bundle_id" <<< "$details"; }
-developer_id() { codesign --verify -R "=$developer_id_requirement" "$app"; }
-expected_team() { grep -qx "TeamIdentifier=$DISKUSE16X_TEAM_ID" <<< "$details"; }
 hardened_runtime() { grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' <<< "$details"; }
-secure_timestamp() { grep -q '^Timestamp=' <<< "$details"; }
 no_get_task_allow() { ! grep -q 'com.apple.security.get-task-allow' <<< "$entitlements"; }
 
 answer "DiskUse16x $version" is_this_version
@@ -117,8 +159,8 @@ if [[ -n "$built" ]]; then
 fi
 answer "Universal for Apple silicon and Intel" universal
 answer "Signature verifies" codesign --verify --deep --strict "$app"
-answer "Signing identifier is $bundle_id" signing_identifier
-answer "Signed by a Developer ID Application identity" developer_id
+answer "Signing identifier is $bundle_id" signing_identifier "$bundle_id"
+answer "Signed by a Developer ID Application identity" developer_id "$app"
 if [[ -n "${DISKUSE16X_TEAM_ID:-}" ]]; then
     answer "Signed by the team in signing.local.env" expected_team
 fi
