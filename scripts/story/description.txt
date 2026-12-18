@@ -9,8 +9,26 @@ This is the story of that night, and a complete walkthrough of DiskUse16x, a fre
 Install it:
 curl -fsSL https://16xlabs.com/du16x | sh
 
-Source code, other ways to install, and the full guide:
+Source code and the full guide:
 https://github.com/engrmnaveed/diskuse16x
+
+OTHER WAYS TO INSTALL
+Homebrew, on macOS or Linux:
+brew tap engrmnaveed/tap && brew trust engrmnaveed/tap && brew install engrmnaveed/tap/du16x
+
+Debian or Ubuntu package (.deb):
+Intel or AMD: https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x_amd64.deb
+ARM: https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x_arm64.deb
+
+Fedora, RHEL or openSUSE package (.rpm):
+Intel or AMD: https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x.x86_64.rpm
+ARM: https://github.com/engrmnaveed/diskuse16x/releases/latest/download/diskuse16x.aarch64.rpm
+
+Cargo:
+cargo install diskuse16x
+
+Pro packages, checksums and step-by-step help:
+https://github.com/engrmnaveed/diskuse16x/blob/main/docs/install.md
 
 CHAPTERS
 {chapters}
