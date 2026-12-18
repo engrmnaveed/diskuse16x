@@ -614,4 +614,11 @@ fi
 if "$legacy_path_added" && [ "$legacy_dir" != "$bin_dir" ]; then
     new_path=$(remove_from_path "$legacy_dir" "$new_path")
 fi
-if "$print_path"; then printf '%s\n' "$new_path"; fi
+if "$print_path"; then
+    printf '%s\n' "$new_path"
+else
+    case ":$PATH:" in
+        *":$bin_dir:"*) printf 'Run du16x to start.\n' >&2 ;;
+        *) printf 'Open a new terminal window and run du16x to start. In this window, run %s/du16x\n' "$bin_dir" >&2 ;;
+    esac
+fi
