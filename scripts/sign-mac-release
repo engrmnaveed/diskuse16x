@@ -13,7 +13,9 @@
 # before it sends anything to Apple and before it uploads.
 #
 # It prints only its own lines and yes or no answers, which can be pasted anywhere. What
-# the tools say goes to a private log in ~/Library/Logs/DiskUse16x, which stays on this Mac.
+# the tools say goes to a private log in ~/Library/Logs/16xbrains signing, which stays on
+# this Mac. That folder isn't named after the app, so an uninstaller that sweeps away
+# everything called DiskUse16x leaves it alone.
 set -euo pipefail
 
 log=""
@@ -104,17 +106,21 @@ fi
 
 # Everything from here touches the keychain or Apple, so it needs the owner at a terminal.
 [[ -t 0 && -t 1 ]] || stop "Run this yourself, in your own Terminal."
-log_dir="$HOME/Library/Logs/DiskUse16x"
+log_dir="$HOME/Library/Logs/16xbrains signing"
 mkdir -p "$log_dir"
 chmod 700 "$log_dir"
-log="$log_dir/sign-mac-release-$version-$(date +%Y%m%d-%H%M%S).log"
+log="$log_dir/du16x-sign-$version-$(date +%Y%m%d-%H%M%S).log"
 (umask 077 && : > "$log")
 
 identities="$(security find-identity -v -p codesigning 2>> "$log" || true)"
 matches="$(grep -F "\"$kind: " <<< "$identities" | grep -F "($team)\"" || true)"
-if [[ "$(grep -c . <<< "$matches" || true)" != 1 ]]; then
+count="$(grep -c . <<< "$matches" || true)"
+if [[ "$count" != 1 ]]; then
     say "One valid Developer ID Application identity for the team in signing.local.env: no"
-    stop "Check the certificate in Keychain Access, under My Certificates."
+    if [[ "$count" == 0 ]]; then
+        stop "Check the certificate in Keychain Access, under My Certificates."
+    fi
+    stop "There's more than one, as while a renewed certificate and the old one are both valid. docs/release.md says what to do."
 fi
 say "One valid Developer ID Application identity for the team in signing.local.env: yes"
 identity="$(awk '{ print $2 }' <<< "$matches")"
@@ -139,12 +145,12 @@ confirm "Send DiskUse16x $version, commit ${commit:0:12}, to Apple's notary serv
     stop "Nothing was sent to Apple."
 say "Waiting for Apple's notary service. This usually takes a few minutes."
 xcrun notarytool submit "$stage/submission.zip" --keychain-profile "$profile" \
-    --wait --timeout 30m --output-format json > "$stage/submission.json" 2>> "$log" || true
+    --wait --timeout 30m --output-format json > "$stage/submission.json" 2>> "$log" < /dev/null || true
 cat "$stage/submission.json" >> "$log" 2> /dev/null || true
 status="$(plutil -extract status raw "$stage/submission.json" 2> /dev/null || true)"
 submission="$(plutil -extract id raw "$stage/submission.json" 2> /dev/null || true)"
 if [[ -n "$submission" ]]; then
-    notary_log="$log_dir/notary-log-$version-$(date +%Y%m%d-%H%M%S).json"
+    notary_log="$log_dir/du16x-notary-$version-$(date +%Y%m%d-%H%M%S).json"
     (umask 077 && xcrun notarytool log "$submission" --keychain-profile "$profile" "$notary_log" >> "$log" 2>&1) || true
 fi
 if [[ "$status" != Accepted ]]; then
@@ -164,11 +170,12 @@ if command -v syspolicy_check > /dev/null; then
 else
     answer "Gatekeeper accepts it" spctl --assess --type execute "$signed"
 fi
-answer "Packed $zip_name" ditto -c -k --keepParent "$signed" "$stage/$zip_name"
+# Without resource forks, extended attributes or ACLs, which a ZIP keeps as AppleDouble
+# ._ files that unzip would put inside the bundle, breaking its signature.
+answer "Packed $zip_name" ditto -c -k --norsrc --noextattr --noacl --keepParent "$signed" "$stage/$zip_name"
 (cd "$stage" && shasum -a 256 "$zip_name" > "$zip_name.sha256")
-mkdir "$stage/unpacked"
-answer "Unpacked it with unzip, as Homebrew does" unzip -qq "$stage/$zip_name" -d "$stage/unpacked"
-scripts/check-mac-app "$stage/unpacked/DiskUse16x.app" "$commit" || stop "The packed app failed a check."
+say "Checking the ZIP as users get it."
+scripts/check-mac-app "$stage/$zip_name" "$commit" || stop "The packed app failed a check."
 mv -f "$stage/$zip_name" "$stage/$zip_name.sha256" dist/
 say "The signed ZIP is dist/$zip_name."
 

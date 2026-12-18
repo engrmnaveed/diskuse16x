@@ -1,16 +1,20 @@
 #!/bin/sh
 # Prints the GitHub release notes for VERSION: its CHANGELOG.md section, then the text
 # every release carries. Without a section, it warns and prints only the standard text.
+# Links relative to the repository, such as [the guide](docs/guide/README.md), would be
+# 404s on the release page, so they become links to the file at the version's tag.
 set -eu
 
 version=${1:?usage: scripts/release-notes VERSION}
 root=$(cd "$(dirname "$0")/.." && pwd)
+repository=${GITHUB_REPOSITORY:-engrmnaveed/diskuse16x}
 
 section=$(awk -v heading="## $version" '
   $0 == heading { found = 1; next }
   found && /^## / { exit }
   found { print }
-' "$root/CHANGELOG.md" | sed '/./,$!d')
+' "$root/CHANGELOG.md" | sed '/./,$!d' |
+  sed -E "s,\]\(([A-Za-z0-9_][^):#]*(#[^)]*)?)\),](https://github.com/$repository/blob/v$version/\1),g")
 
 if [ -n "$section" ]; then
   printf '%s\n\n---\n\n' "$section"

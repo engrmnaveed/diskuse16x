@@ -50,9 +50,8 @@ jobs:
             exit 1
           fi
           (cd "$download" && shasum -a 256 -c "$zip.sha256")
-          # Unpack it as Homebrew does. The checks print only yes or no, never the signer.
-          unzip -qq "$download/$zip" -d "$download/unpacked"
-          scripts/check-mac-app "$download/unpacked/DiskUse16x.app" "$GITHUB_SHA"
+          # It unpacks the ZIP as Homebrew does. The checks print only yes or no, never the signer.
+          scripts/check-mac-app "$download/$zip" "$GITHUB_SHA"
           read -r digest _ < "$download/$zip.sha256"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
