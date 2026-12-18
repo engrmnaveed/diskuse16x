@@ -51,7 +51,7 @@ Keep the SwiftPM scanner, SwiftUI, and AppKit in the native app. Build the porta
 | --- | --- |
 | Local prototype | A fixture can be scanned from the CLI and explored in a native Mac window. Verify parity with known sizes, hard links, symlinks, sparse files, and partial results. |
 | Community preview | Drag-and-drop, navigation, accessibility, and cancellation pass manual checks. CI runs the Rust CLI, TUI, and fixtures on both macOS and Linux architectures. Document scope and version support, record scan time and peak memory on a reproducible large tree, and publish source and build instructions after owner review. |
-| Public release (1.0) | Ship the ad hoc signed Mac app and tested CLI artifacts for the release target matrix, with SHA-256 files and build-provenance attestations, through the free channels above. Publish an installation guide with update steps, a user guide, an example report, a stable 1.x CLI contract, and contribution issues. |
+| Public release (1.0) | Ship the Mac app (ad hoc signed in 1.0.0, Developer ID signed and notarized from 1.0.1) and tested CLI artifacts for the release target matrix, with SHA-256 files and build-provenance attestations, through the free channels above. Publish an installation guide with update steps, a user guide, an example report, a stable 1.x CLI contract, and contribution issues. |
 | Pro edition | Build both CLI editions in CI, publish their archives from the same tag, and switch between them with the installer. Ship scan comparison as the first Pro feature, then the rest of the roadmap's Pro list. |
 
 ## v0.2 acceptance
@@ -70,7 +70,7 @@ The first preview's acceptance criteria, kept as the baseline every later releas
 The owner decided these on 24 November 2026. The [roadmap](docs/roadmap.md) records each one under M8.
 
 - **Name:** DiskUse16x, with the commands `diskuse16x` and `du16x` and the bundle ID `com.16xbrains.diskuse16x`. Space 16X users switch on upgrade and keep their settings and saved scans.
-- **Notarization:** none for now. The Apple Developer Program costs about $99 a year, which waits until the tools have users. The app stays ad hoc signed, and the docs put the easiest first launch first.
+- **Notarization:** none in 1.0.0. The owner changed this on 14 December 2026: from 1.0.1, they sign each release's Mac app with a Developer ID and Apple notarizes it ([release runbook](docs/release.md#sign-the-mac-app)).
 - **Release channels:** only free ones: GitHub releases, the installer (which also installs the Mac app), the Homebrew tap, Linux packages and crates.io.
 - **Basic's size budget:** 600 KB for the Basic archive, unchanged.
 

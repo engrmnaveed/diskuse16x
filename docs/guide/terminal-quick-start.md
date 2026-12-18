@@ -8,7 +8,13 @@ Prefer to watch? The **terminal walkthrough** video [is on YouTube](https://yout
 
 ## 1. Install
 
-Copy the one-line installer from [Install the CLI](../install.md#install-the-cli-from-a-release), paste it into your terminal, and press Return. It installs the `diskuse16x` command for your user only, so it doesn't ask for an admin password. It also installs `du16x`, a shorter name for the same command, so you can type either one.
+Paste this line into your terminal and press Return:
+
+```sh
+curl -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh
+```
+
+It installs the `diskuse16x` command for your user only, so it doesn't ask for an admin password. It also installs `du16x`, a shorter name for the same command, so you can type either one. Then open a new terminal window.
 
 Already use Homebrew? Run `brew install engrmnaveed/tap/du16x` after the two setup lines in [Install the CLI with Homebrew](../install.md#install-the-cli-with-homebrew). On Debian, Ubuntu or Fedora, you can also [install a package](../install.md#install-a-linux-package).
 

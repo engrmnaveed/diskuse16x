@@ -2,6 +2,19 @@
 
 Releases before 1.0 were named Space 16X.
 
+## 1.0.1
+
+- **Signing test run (2026-12-18):** on the signing Mac, the owner ran `scripts/sign-mac-release` from `main` (`981ec64`) on a local build. Every answer was yes: the Developer ID Application identity and team, the hardened runtime, the secure timestamp, no `get-task-allow`, notarization, the stapled ticket, Gatekeeper's `syspolicy_check distribution`, and the packed ZIP's contents. The app signed with the real certificate was the same build as the unsigned one, apart from the signature.
+
+### Owner checks
+
+After the release is published, on a Mac with 1.0.0 installed and Full Disk Access on. Tick each line, or write what happened next to it.
+
+1. [ ] **Homebrew update:** `brew upgrade --cask diskuse16x`, then open the app. Note whether macOS asks anything. It shouldn't need **Open Anyway**.
+2. [ ] **Disk image:** download `DiskUse16x.dmg` in a browser, open it, and drag the app onto Applications. The window shows the app and the Applications folder. macOS should ask at most once about the app, with an **Open** button.
+3. [ ] **Full Disk Access:** scan your home folder before changing the setting, and note whether protected folders are back. Turn DiskUse16x off and on in Full Disk Access, then scan again: they're included.
+4. [ ] **At the next release after 1.0.1:** Full Disk Access still works after the update, without touching the setting.
+
 ## 1.0.0
 
 - **First launch through `install.sh --app`** (macOS 27.2.1, Apple silicon): a freshly built universal app, never launched before, was packaged by `scripts/archive-macos.sh` and fetched with curl. It passed its SHA-256 check, expanded with `ditto` with no `com.apple.quarantine` attribute anywhere in the bundle, and passed `codesign --verify --strict` (ad hoc). `spctl --assess --type execute` rejects it, which is the verdict a browser download gets, so that copy would need **Open Anyway**. Opened with `open`, the curl copy launched, created its window and kept running for nearly three minutes, and the system log shows no Gatekeeper decision for it. **Confirmed with the published release:** the documented `install.sh --app` one-liner installed v1.0.0 into `~/Applications` with no quarantine flag (`spctl` rejects it, as above), and the app opened on its first launch with no Gatekeeper prompt and imported the owner's Space 16X settings. The test install, its preferences and its saved state were removed afterwards.

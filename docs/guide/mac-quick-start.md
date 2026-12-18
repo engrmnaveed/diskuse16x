@@ -2,25 +2,15 @@
 
 Find what's using space on your Mac in about two minutes. You need macOS 14 (Sonoma) or later.
 
-Prefer to watch? The **Mac app walkthrough** video [is on YouTube](https://youtu.be/34wE80c-4d0).
+Prefer to watch? The **Mac app walkthrough** video [is on YouTube](https://youtu.be/34wE80c-4d0). It was made for an earlier version, so skip its **Open Anyway** step: from 1.0.1, the app just opens.
 
 ## 1. Install and open DiskUse16x
 
-The easiest way is one command. Open the **Terminal** app (it's in Applications → Utilities), paste this line and press Return:
+1. Download **[DiskUse16x.dmg](https://github.com/engrmnaveed/diskuse16x/releases/latest/download/DiskUse16x.dmg)** and open it.
+2. Drag **DiskUse16x** onto **Applications**.
+3. Open DiskUse16x from Applications, or from Spotlight (⌘Space, then type DiskUse16x). macOS may ask once whether you want to open an app downloaded from the internet: click **Open**.
 
-```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://github.com/engrmnaveed/diskuse16x/releases/latest/download/install.sh | sh -s -- --app
-```
-
-It installs DiskUse16x into the Applications folder in your home folder. Open it from Spotlight (⌘Space, then type DiskUse16x) or Launchpad. It opens straight away.
-
-You can also install with Homebrew or download the app from GitHub, as [Install the Mac app](../install.md#install-the-mac-app) shows. DiskUse16x is free and isn't notarized by Apple, so in those two cases macOS asks you to approve it the first time:
-
-1. Open DiskUse16x. When macOS warns you, click **Done**. Don't click **Move to Trash**.
-2. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway**.
-3. Confirm with your password or Touch ID.
-
-You only do this once. [Allow the first launch](../install.md#allow-the-first-launch) has more detail.
+Use Homebrew, or want to install it from Terminal? [Install the Mac app](../install.md#install-the-mac-app) has every way.
 
 ## 2. Pick what to scan
 

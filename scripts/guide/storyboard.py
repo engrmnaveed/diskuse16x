@@ -287,9 +287,9 @@ def mac_video():
         subtitle="Find what's using your disk space",
         chapters=[
             ("Install and open", "Free, offline, no account", [
-                *typing_scenes("brew", "Install it", "With Homebrew, or download the app from GitHub. It's free."),
-                scene(("window", "start"), "Approve it once",
-                      "First launch: click Done, then Open Anyway in Privacy & Security."),
+                *typing_scenes("brew", "Install it", "With Homebrew, or download DiskUse16x.dmg from GitHub. It's free."),
+                scene(("window", "start"), "Open it",
+                      "From Applications or Spotlight. It's signed and notarized by Apple."),
             ]),
             ("Scan and read the results", "Biggest first, in seconds", [
                 scene(("window", "start"), "Pick what to scan",
